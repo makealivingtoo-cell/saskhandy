@@ -6,7 +6,7 @@ export function analyticsPageContext(url:string,referrer=""){
  const safe=new URL(parsed.origin+path);
  // Keep acquisition attribution on public landing URLs. Never send application
  // query strings (verification email, auth tokens or quote identifiers).
- if(!/^\/(quote|jobs|profile|support|admin|handyman\/|dashboard|my-home|messages|sign-in|sign-up|verify-email|reset-password|forgot-password|onboarding|role-select|post-job|book)(?:\/|$)/.test(parsed.pathname)){
+ if(!/^\/(quote|jobs|profile|support|admin|handyman|dashboard|my-home|messages|sign-in|sign-up|verify-email|reset-password|forgot-password|onboarding|role-select|post-job|book)(?:\/|$)/.test(parsed.pathname)){
   for(const key of campaignKeys){const value=parsed.searchParams.get(key);if(value&&value.length<=200&&!/[@\r\n]/.test(value))safe.searchParams.set(key,value);}
  }
  let source="";try{if(referrer)source=new URL(referrer).origin;}catch{}

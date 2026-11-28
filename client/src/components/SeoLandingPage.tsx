@@ -404,12 +404,15 @@ export default function SeoLandingPage({
 
               <div>
                 <div className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-sm">
+                  <picture>
+                    {heroImage !== "/images/saskatchewan.jpg" && <source srcSet={heroImage.replace(/\.jpg$/, ".webp")} type="image/webp" />}
                   <img
                     src={heroImage}
-                    alt={`${serviceName ?? primaryCategory} in ${locationName}`}
+                    alt=""
                     className="block h-[420px] w-full object-cover"
                     width={1200} height={800} decoding="async" fetchPriority="high"
                   />
+                  </picture>
                 </div>
               </div>
             </div>

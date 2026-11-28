@@ -140,10 +140,10 @@ const coreServiceLinks = [
 
 export default function BlogPage() {
   useEffect(() => {
-    document.title = "SaskHandy Blog | Saskatoon Home Repair and Handyman Tips";
+    document.title = "Home Repair & Professional Handyman Guides | SaskHandy";
 
     const description =
-      "Read SaskHandy homeowner guides for Saskatoon handyman services, TV mounting, doorbell installation, deck repair, fence repair, drywall patching, furniture assembly, and small home jobs.";
+      "Explore Saskatoon home maintenance, hiring and quote comparison guides, plus practical advice for independent handymen finding customers and preparing quotes.";
 
     let meta = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
 
@@ -202,27 +202,25 @@ export default function BlogPage() {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div className="max-w-3xl">
                 <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">
-                  Saskatoon Home Repair Blog
+                  Saskatoon Home & Professional Guides
                 </p>
 
                 <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950 md:text-5xl">
-                  Home Repair Tips and Handyman Hiring Advice for Saskatoon Homeowners
+                  Practical Guides for Homeowners and Local Professionals
                 </h1>
 
                 <p className="mt-5 text-lg leading-8 text-slate-600">
-                  The SaskHandy Blog helps homeowners find practical answers about local handyman
-                  services, small repairs, furniture assembly, TV mounting, doorbell installation,
-                  deck repair, fence repair, drywall patching, painting, minor plumbing help, and
-                  hiring local handymen in Saskatoon.
+                  Get practical advice on comparing quotes, planning home repairs and seasonal maintenance. Independent professionals can also find guides on attracting customers, pricing jobs and preparing clear quotes.
                 </p>
 
+                <div className="mt-6 flex flex-wrap gap-4 text-sm font-medium text-emerald-800"><Link href="/handyman-jobs-saskatoon" className="underline">Find handyman work</Link><Link href="/handyman-quote-builder" className="underline">Quick Quotes</Link></div>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Button asChild className="rounded-full bg-emerald-700 hover:bg-emerald-800">
                     <Link href="/sign-up">Post a Job</Link>
                   </Button>
 
                   <Button asChild variant="outline" className="rounded-full">
-                    <Link href="/local-handyman-services-saskatoon">
+                    <Link href="/saskatoon-handyman-services">
                       Explore Saskatoon Services
                     </Link>
                   </Button>

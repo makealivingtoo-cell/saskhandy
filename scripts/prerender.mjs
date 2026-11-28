@@ -34,9 +34,9 @@ const publicPages = {
       "Learn about SaskHandy, a Saskatchewan marketplace connecting homeowners with local service providers for repairs, installations, and home maintenance.",
   },
   "/blog": {
-    title: "SaskHandy Blog | Home Repair and Handyman Tips",
+    title: "Home Repair & Professional Handyman Guides | SaskHandy",
     description:
-      "Explore practical home repair guides, handyman hiring tips, and project planning advice for homeowners in Saskatoon and across Saskatchewan.",
+      "Explore Saskatoon home maintenance, hiring and quote comparison guides, plus practical advice for independent handymen finding customers and preparing quotes.",
   },
   "/terms": {
     title: "Terms and Conditions | SaskHandy",
