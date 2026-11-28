@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { saveRequestStart } from "@/lib/requestDraft";
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Calendar, Hammer } from "lucide-react";
 import { Link, useParams } from "wouter";
@@ -21,6 +24,167 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "furniture-assembly-quote-checklist-saskatoon": {
+  "title": "Furniture Assembly Quotes in Saskatoon: What to Compare",
+  "pageTitle": "Furniture Assembly Quotes in Saskatoon: What to Compare | SaskHandy",
+  "metaDescription": "A good assembly quote describes the furniture, location, scope and any additional setup. Use this checklist when requesting local help.",
+  "badge": "Homeowner guide",
+  "intro": "A good assembly quote describes the furniture, location, scope and any additional setup. Use this checklist when requesting local help.",
+  "readTime": "3 min read",
+  "sections": [
+    {
+      "heading": "Identify every item",
+      "paragraphs": [
+        "List the brand, model, number of boxes and assembled dimensions. Include an instruction link if available. Say whether items are delivered to the room or need moving upstairs. If parts are missing, contact the retailer before booking assembly."
+      ]
+    },
+    {
+      "heading": "Agree on the work",
+      "paragraphs": [
+        "Ask whether the quote includes unpacking, assembly, moving pieces into position, packaging cleanup and manufacturer-required wall anchoring. Furniture that requires anchoring may need suitable wall hardware and permission from your landlord. Large pieces may require two people."
+      ]
+    },
+    {
+      "heading": "Compare pricing and timing",
+      "paragraphs": [
+        "A dresser, a wardrobe and a desk may take different amounts of time. Ask whether the provider charges for each item, an hourly rate or a fixed scope and whether travel or extra materials are included. Compare written quotes rather than relying on an unverified local price average."
+      ]
+    }
+  ],
+  "relatedLinks": [
+    {
+      "href": "/furniture-assembly-saskatoon",
+      "label": "Request furniture assembly help"
+    },
+    {
+      "href": "/ikea-furniture-assembly-saskatoon",
+      "label": "IKEA furniture assembly"
+    },
+    {
+      "href": "/wayfair-furniture-assembler-saskatoon",
+      "label": "Wayfair furniture assembly"
+    }
+  ]
+},
+  "how-to-price-handyman-jobs": {
+  "title": "How to Price Handyman Jobs: A Practical Quote Checklist",
+  "pageTitle": "How to Price Handyman Jobs: A Practical Quote Checklist | SaskHandy",
+  "metaDescription": "A sustainable handyman quote accounts for labour, materials, travel, overhead and the time you spend preparing and finishing the work. Start with a clear scope instead of guessing a price.",
+  "badge": "Professional guide",
+  "intro": "A sustainable handyman quote accounts for labour, materials, travel, overhead and the time you spend preparing and finishing the work. Start with a clear scope instead of guessing a price.",
+  "readTime": "3 min read",
+  "sections": [
+    {
+      "heading": "Calculate your actual costs",
+      "paragraphs": [
+        "Estimate hands-on labour, travel, shopping, setup and cleanup time. Include consumables, materials, disposal, equipment wear and business overhead. Your hourly or project rate needs to cover costs and leave room for profit. These are calculation inputs, not Saskatoon market-rate estimates."
+      ]
+    },
+    {
+      "heading": "Separate assumptions from commitments",
+      "paragraphs": [
+        "Explain which materials you supply, what the customer provides, exclusions, access requirements and whether hidden conditions require a revised quote. Use a written quote and obtain approval before adding work. Avoid quoting outside your qualifications."
+      ]
+    },
+    {
+      "heading": "Make the total understandable",
+      "paragraphs": [
+        "Show labour and materials separately when helpful, applicable taxes, fees, total price, validity period and payment terms. Review actual platform and processing fees before sending. Keep records of actual hours and costs to improve future estimates. Quick Quotes can help organize the scope and customer approval."
+      ]
+    }
+  ],
+  "relatedLinks": [
+    {
+      "href": "/handyman-quote-builder",
+      "label": "Quick Quotes"
+    },
+    {
+      "href": "/handyman-jobs-saskatoon",
+      "label": "Local handyman work"
+    }
+  ]
+},
+  "winter-home-maintenance-checklist-saskatoon": {
+  "title": "Winter Home Maintenance Checklist for Saskatoon",
+  "pageTitle": "Winter Home Maintenance Checklist for Saskatoon | SaskHandy",
+  "metaDescription": "Cold weather can make small maintenance issues more disruptive. Prioritize safe access, draft reduction and repairs that affect everyday use of your home.",
+  "badge": "Homeowner guide",
+  "intro": "Cold weather can make small maintenance issues more disruptive. Prioritize safe access, draft reduction and repairs that affect everyday use of your home.",
+  "readTime": "3 min read",
+  "sections": [
+    {
+      "heading": "Keep entrances accessible",
+      "paragraphs": [
+        "Check exterior lighting, handrails, steps, gates and weatherstripping. Clear snow and ice where it is safe to do so or request help. For sidewalk obligations, check current municipal guidance. Avoid unsafe roof or ladder work in icy conditions."
+      ]
+    },
+    {
+      "heading": "Check for signs of a problem",
+      "paragraphs": [
+        "Look for visible moisture, damaged seals, drafts, recurring condensation and doors that do not close properly. For water leaks, electrical faults, gas issues or suspected frozen plumbing, seek appropriate qualified help rather than guessing at a repair."
+      ]
+    },
+    {
+      "heading": "Bundle routine tasks",
+      "paragraphs": [
+        "Make a list of minor repairs, furniture assembly, door adjustments and paint touch-ups, then group related work into a clear request. Share photos and completion timing, confirm scope and ask about availability before relying on a visit."
+      ]
+    }
+  ],
+  "relatedLinks": [
+    {
+      "href": "/snow-removal-saskatoon",
+      "label": "Snow removal"
+    },
+    {
+      "href": "/property-maintenance-saskatoon",
+      "label": "Property maintenance"
+    },
+    {
+      "href": "/saskatoon-handyman-services",
+      "label": "Home repairs"
+    }
+  ]
+},
+  "how-to-create-a-handyman-quote": {
+  "title": "How to Create a Professional Handyman Quote",
+  "pageTitle": "How to Create a Professional Handyman Quote | SaskHandy",
+  "metaDescription": "A written quote helps the customer understand exactly what they are agreeing to and helps you avoid disputes over extras. Here is a practical structure for independent professionals.",
+  "badge": "Professional guide",
+  "intro": "A written quote helps the customer understand exactly what they are agreeing to and helps you avoid disputes over extras. Here is a practical structure for independent professionals.",
+  "readTime": "3 min read",
+  "sections": [
+    {
+      "heading": "Start with the scope",
+      "paragraphs": [
+        "Describe the requested task, location, quantities and expected result. Include materials and hardware, access, cleanup, exclusions and any work that requires separate approval. Avoid including personal customer information in public portfolio examples."
+      ]
+    },
+    {
+      "heading": "Show costs and conditions",
+      "paragraphs": [
+        "Include line items, labour, material costs, applicable taxes, total, expiry and payment terms. Clarify whether the quote assumes the existing wall, fixture or surface is suitable and how unexpected conditions will be handled."
+      ]
+    },
+    {
+      "heading": "Get approval before scheduling",
+      "paragraphs": [
+        "Share the quote securely with the customer, answer questions and obtain approval. Confirm availability, materials and payment status before starting. If the job changes, record a separate approved variation rather than silently modifying the original scope. SaskHandy Quick Quotes supports written estimates for your own customers."
+      ]
+    }
+  ],
+  "relatedLinks": [
+    {
+      "href": "/handyman-quote-builder",
+      "label": "Create quotes on SaskHandy"
+    },
+    {
+      "href": "/blog/how-to-price-handyman-jobs",
+      "label": "How to price jobs"
+    }
+  ]
+},
+
   "snow-removal-quote-checklist-saskatoon": {
   "title": "Snow Removal in Saskatoon: What to Include in a Quote Request",
   "pageTitle": "Snow Removal in Saskatoon: What to Include in a Quote Request | SaskHandy",
@@ -347,6 +511,7 @@ const articles: Record<string, BlogArticle> = {
 };
 
 export default function BlogArticlePage() {
+  const {isAuthenticated,user}=useAuth();
   const params = useParams();
   const slug = params.slug ?? "";
   const article = Object.prototype.hasOwnProperty.call(articles, slug)
@@ -509,6 +674,10 @@ export default function BlogArticlePage() {
     );
   }
 
+  const professional=article.badge==="Professional guide";
+  const ctaHref=professional?"/handyman-jobs-saskatoon":(isAuthenticated&&user?.userType==="homeowner"?"/post-job":"/sign-up");
+  const ctaLabel=professional?"Find local handyman work":"Request local help";
+  const start=()=>{if(!professional){if(ctaHref==="/sign-up")saveRequestStart("");trackGrowth("job_request_start","homeowner");}};
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -524,7 +693,7 @@ export default function BlogArticlePage() {
           </Link>
 
           <Button asChild className="rounded-full bg-emerald-700 hover:bg-emerald-800">
-            <Link href="/sign-up">Post a Job</Link>
+            <Link href={ctaHref} onClick={start}>{ctaLabel}</Link>
           </Button>
         </div>
       </header>
@@ -546,8 +715,8 @@ export default function BlogArticlePage() {
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button asChild className="rounded-full bg-emerald-700 hover:bg-emerald-800">
-                  <Link href="/sign-up">
-                    Post a Job
+                  <Link href={ctaHref} onClick={start}>
+                    {ctaLabel}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
@@ -592,7 +761,7 @@ export default function BlogArticlePage() {
               </h2>
 
               <p className="mt-4 text-slate-600 leading-8">
-                Explore related services and homeowner guides.
+                Explore related services and guides.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -609,13 +778,11 @@ export default function BlogArticlePage() {
 
               <div className="mt-10 rounded-[32px] bg-emerald-700 px-6 py-10 text-center text-white">
                 <h2 className="text-2xl font-bold tracking-tight">
-                  Need help with a home repair or small job?
+                  {professional?"Ready to put your skills to work?":"Need help with a home repair or small job?"}
                 </h2>
 
                 <p className="mx-auto mt-4 max-w-2xl leading-8 text-emerald-50">
-                  Post your job on SaskHandy and connect with local handymen for repairs,
-                  assembly, mounting, yard work, painting, drywall, plumbing help, electrical help,
-                  and other home projects.
+                  {professional?"Explore local requests, complete your professional profile and use Quick Quotes for customers you already serve.":"Describe the work, review available quotes and compare local profiles before choosing."}
                 </p>
 
                 <div className="mt-7">
@@ -624,7 +791,7 @@ export default function BlogArticlePage() {
                     size="lg"
                     className="rounded-full bg-white text-emerald-800 hover:bg-emerald-50"
                   >
-                    <Link href="/sign-up">Post Your First Job</Link>
+                    <Link href={ctaHref} onClick={start}>{ctaLabel}</Link>
                   </Button>
                 </div>
               </div>

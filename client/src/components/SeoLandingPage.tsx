@@ -265,12 +265,12 @@ export default function SeoLandingPage({
           name: `${locationName} handyman services`,
           item: locationHubUrl,
         },
-        {
+        ...(canonicalUrl === locationHubUrl ? [] : [{
           "@type": "ListItem",
           position: 3,
           name: serviceName ?? title,
           item: canonicalUrl,
-        },
+        }]),
       ],
     });
 

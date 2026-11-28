@@ -4,6 +4,11 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 
 const posts = [
+{"slug":"furniture-assembly-quote-checklist-saskatoon","title":"Furniture Assembly Quotes in Saskatoon: What to Compare","excerpt":"A good assembly quote describes the furniture, location, scope and any additional setup. Use this checklist when requesting local help."},
+{"slug":"how-to-price-handyman-jobs","title":"How to Price Handyman Jobs: A Practical Quote Checklist","excerpt":"A sustainable handyman quote accounts for labour, materials, travel, overhead and the time you spend preparing and finishing the work. Start with a clear scope instead of guessing a price."},
+{"slug":"winter-home-maintenance-checklist-saskatoon","title":"Winter Home Maintenance Checklist for Saskatoon","excerpt":"Cold weather can make small maintenance issues more disruptive. Prioritize safe access, draft reduction and repairs that affect everyday use of your home."},
+{"slug":"how-to-create-a-handyman-quote","title":"How to Create a Professional Handyman Quote","excerpt":"A written quote helps the customer understand exactly what they are agreeing to and helps you avoid disputes over extras. Here is a practical structure for independent professionals."},
+
 {"slug":"snow-removal-quote-checklist-saskatoon","title":"Snow Removal in Saskatoon: What to Include in a Quote Request","excerpt":"A clear request helps local snow removal providers understand the work before they quote. Compare scope and timing instead of assuming a flat rate."},
 {"slug":"finding-handyman-customers-saskatoon","title":"How to Find Handyman Customers in Saskatoon","excerpt":"Start with the services you can deliver reliably, build trust and make it easy for customers to understand your quotes. A marketplace can complement your own outreach."},
 

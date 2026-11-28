@@ -13,10 +13,15 @@ const output="artifacts/v2-browser";await mkdir(output,{recursive:true});
 let browser;const report=[];
 try{
  let ready=false;for(let i=0;i<60;i++){try{const response=await fetch(origin+"/book");if(response.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}assert(ready,"Local test server not ready");
+ const seoRoutes=["/snow-removal-saskatoon","/furniture-assembly-saskatoon","/property-maintenance-saskatoon","/house-cleaning-saskatoon","/handyman-jobs-saskatoon","/handyman-quote-builder","/blog/finding-handyman-customers-saskatoon","/blog/how-to-create-a-handyman-quote"];
+ const sitemap=await (await fetch(origin+"/sitemap.xml")).text();
+ for(const path of seoRoutes){const response=await fetch(origin+path);assert.equal(response.status,200);assert(!/noindex/i.test(response.headers.get("x-robots-tag")??""));const html=await response.text();assert(html.includes("https://saskhandy.com"+path),"canonical missing "+path);assert(html.includes("<h1"),"prerendered heading missing "+path);assert(sitemap.includes("https://saskhandy.com"+path),"sitemap missing "+path);}
+ for(const path of ["/dashboard","/handyman/dashboard","/quote/synthetic-token","/jobs/123","/open-jobs-saskatoon","/index.html"]){const response=await fetch(origin+path);assert.match(response.headers.get("x-robots-tag")??"",/noindex/i,"missing noindex "+path);}
+ const redirect=await fetch(origin+"/professional-tv-mounting-saskatoon?utm_source=test",{redirect:"manual"});assert.equal(redirect.status,301);assert.equal(redirect.headers.get("location"),"/tv-mounting-saskatoon?utm_source=test");
  browser=await chromium.launch({headless:true});
  for(const [label,width,height] of [["mobile",390,844],["desktop",1440,900]]){
   for(const [role,user,paths] of [
-   ["guest",null,[["/","What do you need help with?"],["/sign-in","password"],["/sign-up","Join SaskHandy"],["/book","Book local help"]]],
+   ["guest",null,[["/","What do you need help with?"],["/sign-in","password"],["/sign-up","Join SaskHandy"],["/book","Book local help"],["/snow-removal-saskatoon","Snow Removal in Saskatoon"],["/furniture-assembly-saskatoon","Furniture Assembly in Saskatoon"],["/property-maintenance-saskatoon","Property Maintenance in Saskatoon"],["/house-cleaning-saskatoon","House Cleaning Help in Saskatoon"],["/handyman-jobs-saskatoon","Find Handyman Work in Saskatoon"],["/handyman-quote-builder","Quick Quotes for Independent Handymen"],["/blog/how-to-create-a-handyman-quote","How to Create a Professional Handyman Quote"]]],
    ["homeowner","ci-1",[["/dashboard","Good"],["/post-job","Request help"],["/my-home","My Home"],["/book","Book local help"],["/support","How can we help?"]]],
    ["professional","ci-2",[["/handyman/dashboard","SaskHandy referrals"],["/handyman/browse","Jobs"],["/handyman/bids","My marketplace quotes"],["/handyman/profile","My Profile"]]],
    ["admin","ci-5",[["/admin","Admin Panel"]]]

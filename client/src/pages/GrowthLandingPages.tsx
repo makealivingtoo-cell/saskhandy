@@ -233,7 +233,7 @@ function GrowthLanding({slug}:{slug:string}){
  const page=pages.find(p=>p.slug===slug)!;
  const {isAuthenticated,user}=useAuth();
  const href=page.professional?(isAuthenticated&&user?.userType==="handyman"?"/handyman/dashboard":"/sign-up?role=handyman"):(isAuthenticated&&user?.userType==="homeowner"?"/post-job":"/sign-up");
- const cta=page.professional?"Join as a professional":"Request local help";
+ const cta=page.professional?(isAuthenticated&&user?.userType==="handyman"?"Open professional dashboard":"Join as a professional"):"Request local help";
  useEffect(()=>{
   const url="https://saskhandy.com/"+page.slug;
   const oldTitle=document.title;document.title=page.title+" | SaskHandy";

@@ -8,7 +8,7 @@ export default function SaskatoonHandymanServicesPage() {
       locationName="Saskatoon"
       metaDescription="Need a handyman in Saskatoon? Request quotes for home repairs, furniture assembly, TV mounting, drywall and maintenance. Compare local profiles before choosing."
       badge="Local handyman services in Saskatoon"
-      intro="SaskHandy helps Saskatoon homeowners find local handyman services for furniture assembly, TV mounting, drywall patch repair, leaky faucet repair, light fixture installation, interior painting touch-ups, yard work, fence repair, gutter cleaning, and other everyday home repair jobs."
+      intro="Need a hand with home repairs in Saskatoon? Request help with furniture assembly, TV mounting, drywall repair, door hardware, painting, seasonal maintenance and more. Compare quotes from available local professionals."
       secondaryIntro="Whether you need one small repair or several home maintenance tasks completed, SaskHandy makes it easier to post your job, compare bids, message local handymen, and manage the work in one place."
       heroImage="/images/saskatchewan.jpg"
       primaryCtaText="Find a Saskatoon Handyman"
@@ -36,33 +36,17 @@ export default function SaskatoonHandymanServicesPage() {
       ]}
       whyTitle="Why Saskatoon homeowners use SaskHandy"
       whyParagraphs={[
-        "Saskatoon homeowners often search for handyman services when small repairs, maintenance tasks, and practical home projects start piling up. A leaky faucet, unmounted TV, damaged drywall patch, unfinished furniture build, scuffed wall, loose fixture, broken fence board, messy yard, or seasonal cleanup job may not always require a large contractor, but it still needs attention. SaskHandy helps Saskatoon homeowners post these jobs clearly and connect with local service providers who can review the work and respond.",
-
-        "Many home repair jobs in Saskatoon are too small for a major renovation company but still important enough to need capable local help. These can include furniture assembly, TV mounting, drywall repair, painting touch-ups, yard work, minor plumbing help, light fixture replacement, shelving installation, gutter cleaning, fence repair, deck maintenance, and general home maintenance. SaskHandy is built around these everyday tasks, giving homeowners a simpler way to explain the project, add photos, set a budget, and compare local options.",
-
-        "One of the biggest advantages of using SaskHandy is that it reduces the usual back-and-forth involved in finding home repair help. Instead of relying only on scattered listings, referrals, or social media posts, homeowners can post a job once with the details. Local handymen can then review the project and respond if the job matches their skills. This makes it easier to compare bids, ask questions, understand availability, and choose someone who fits the job.",
-
-        "Furniture assembly is one of the most common handyman jobs Saskatoon homeowners need help with. Bed frames, dressers, bookshelves, desks, dining tables, TV stands, wardrobes, patio furniture, nursery furniture, shelving units, and home office furniture can take longer than expected to assemble. Instructions can be confusing, boxes can be heavy, and some items are difficult to build alone. SaskHandy gives homeowners a practical way to post furniture assembly jobs and find local help instead of spending hours dealing with hardware and instructions.",
-
-        "TV mounting is another popular service in Saskatoon. Mounting a TV can make a living room, bedroom, basement, or entertainment space look cleaner and more organized, but it can also be stressful if you are unsure about wall studs, bracket placement, cable management, or the correct height. By posting a TV mounting job on SaskHandy, homeowners can describe the TV size, mount type, wall type, and cable organization needs so local handymen can understand the project before responding.",
-
-        "Drywall repair and painting touch-ups are also common needs for Saskatoon homes, apartments, basement suites, and rental properties. Small holes, dents, cracks, scuffs, peeling paint, and unfinished patches can make a room feel less maintained. These jobs are especially common before moving into a new home, preparing a rental unit, refreshing a room, or getting a property ready for sale. SaskHandy helps homeowners post drywall patching, wall repair, interior painting, trim painting, and paint touch-up jobs so local providers can review the scope.",
-
-        "Minor plumbing help is another reason Saskatoon homeowners search for local handyman services. A dripping faucet, running toilet, loose sink fixture, slow drain, or shower head replacement can become annoying quickly. Some plumbing work may require a licensed plumber, especially when it involves major repairs, water lines, hidden leaks, or complex systems. But for smaller fixture replacement and basic repair tasks, SaskHandy gives homeowners a way to describe the issue and connect with local help that can review the job.",
-
-        "Electrical help is also a common request, especially for light fixture replacement, ceiling fan installation, switch replacement, outlet replacement, vanity lights, and basic lighting updates. Some electrical jobs require a licensed electrician, particularly when there is new wiring, panel work, permits, or unsafe circuits. SaskHandy helps homeowners describe smaller electrical tasks clearly so the right kind of service provider can decide whether the job is appropriate for them.",
-
-        "Yard work and seasonal maintenance are important for Saskatoon homeowners because outdoor work changes throughout the year. Homeowners may need help with spring cleanup, fall cleanup, lawn care, garden bed cleanup, branch removal, gutter cleaning, fence repair, deck maintenance, garage cleanup, and preparing outdoor spaces for changing weather. These jobs can be physically demanding and time-consuming, especially for homeowners who do not have the right tools or extra help available.",
-
-        "SaskHandy is also useful when homeowners have several small jobs that can be grouped together. For example, a Saskatoon homeowner might need a dresser assembled, a TV mounted, a faucet checked, drywall patched, shelves installed, and a room touched up with paint. Posting these tasks together can make the project clearer and more worthwhile for local handymen to review. It also helps homeowners get more done at once instead of putting off each repair separately.",
-
-        "Landlords and property owners in Saskatoon can also use SaskHandy for rental property maintenance and move-in preparation. Common rental-related jobs include drywall patching, paint touch-ups, minor plumbing repairs, fixture replacement, furniture assembly, yard cleanup, fence repairs, gutter cleaning, and general maintenance. Completing these smaller jobs before a tenant moves in can help the property feel cleaner, safer, and better cared for.",
-
-        "Saskatoon has a mix of homeowners, renters, students, landlords, families, and property owners who often need practical help with small jobs around the home. From setting up an apartment near the university to preparing a basement suite, fixing a rental unit, maintaining a family home, or updating a room, SaskHandy is designed to support the everyday repair and maintenance needs that come up across the city.",
-
-        "When posting a handyman job in Saskatoon, clear details can make a big difference. Homeowners should include what needs to be done, where the job is located, whether materials have already been purchased, whether tools are required, when the job needs to be completed, and whether photos are available. A detailed post helps local handymen understand the work, estimate the time involved, and decide whether the project matches their skills.",
-
-        "Ready to tackle your home repair list in Saskatoon? Describe each task, add photos, and mention any materials you already have. Compare available bids and confirm the scope, timing, and cleanup before choosing who to hire.",
+        "Have a TV waiting to be mounted, a damaged wall to patch, new furniture to assemble, or a list of little repairs that keeps growing? SaskHandy connects Saskatoon homeowners, renters and landlords with independent local professionals who can review and quote on the work.",
+        "Start with a description, preferred timing and photos if available. You can group related tasks, share the materials you already have and leave the budget open if you are unsure. Compare available quotes for the same scope, review profiles and ask about availability before selecting someone.",
+        "For TV mounting and furniture assembly, include the model, dimensions, wall or floor type, mounting hardware and access. For drywall and painting, include the size of the damaged area, whether matching paint is available and whether finishing or cleanup is included.",
+        "For rental turnover, list tasks separately, confirm access and completion dates, and keep tenant contact details private until needed. For seasonal help, describe the areas and frequency. Local availability varies; a submitted request does not guarantee a quote or appointment.",
+        "SaskHandy is a marketplace, not the direct contractor. Check relevant experience, insurance, reviews and qualifications. Electrical, plumbing or other regulated work must be handled by appropriately qualified professionals where required."
+      ]}
+      faqItems={[
+        {question:"How much does a handyman cost in Saskatoon?",answer:"Pricing depends on scope, time, materials, travel and qualifications. SaskHandy lets you request comparable quotes before choosing. There is not enough verified local transaction data here to publish a reliable average price."},
+        {question:"Can I request help with several small jobs at once?",answer:"Yes. List each task with photos, location, materials and timing so available professionals can quote accurately. Specialized tasks may need separate providers."},
+        {question:"Do I have to accept a quote?",answer:"No. Review the scope, cost, profile and availability before deciding. A submitted request does not commit you to hiring a professional."},
+        {question:"Are SaskHandy professionals employees?",answer:"No. SaskHandy connects customers with independent service providers. Review verification badges and relevant qualifications yourself before hiring."}
       ]}
       bottomTitle="Looking for local handyman services in Saskatoon?"
       bottomParagraph="Post your home repair or maintenance job on SaskHandy and connect with local help for furniture assembly, TV mounting, plumbing repairs, electrical help, drywall repair, painting, gutter cleaning, yard work, fence repair, seasonal maintenance, and general handyman services in Saskatoon and nearby Saskatchewan communities."
@@ -90,8 +74,8 @@ export default function SaskatoonHandymanServicesPage() {
           label: "Smart Home Doorbell Integration Saskatoon",
         },
         {
-          href: "/home-security-doorbell-installation-saskatoon",
-          label: "Home Security Doorbell Installation Saskatoon",
+          href: "/drywall-repair-and-patching-saskatoon",
+          label: "Drywall repair in Saskatoon",
         },
         {
           href: "/diy-vs-professional-doorbell-installation-saskatoon",

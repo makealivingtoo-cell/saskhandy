@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { analyticsPageContext } from "@/lib/growthAnalytics";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -149,8 +150,9 @@ function GoogleAnalyticsPageViewTracker() {
     const gtag = (window as any).gtag;
 
     if (typeof gtag === "function") {
-      const path=location.split(/[?#]/)[0].replace(/^\/(quote|jobs|profile|support)\/[^/]+/,"/$1/:id").replace(/^\/handyman\/jobs\/[^/]+/,"/handyman/jobs/:id");
-      gtag("event", "page_view", {page_path:path,page_location:window.location.origin+path,page_referrer:document.referrer?new URL(document.referrer).origin:""});
+      const context=analyticsPageContext(window.location.href,document.referrer);
+      gtag("set",context);
+      gtag("event","page_view",context);
     }
   }, [location]);
 
