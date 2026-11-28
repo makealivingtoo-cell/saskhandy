@@ -1,3 +1,4 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { saveRequestStart } from "@/lib/requestDraft";
 
 type RelatedLink = {
   href: string;
@@ -75,7 +78,7 @@ export default function SeoLandingPage({
   secondaryIntro,
   heroImage,
   primaryCtaText,
-  primaryCtaHref = "/sign-up",
+  primaryCtaHref = "/post-job",
   secondaryCtaText,
   secondaryCtaHref,
   sectionTitle,
@@ -88,6 +91,10 @@ export default function SeoLandingPage({
   relatedLinks = [],
   articleSections = [],
 }: SeoLandingPageProps) {
+  const {isAuthenticated,user}=useAuth();
+  const requestHref=primaryCtaHref==="/post-job"||primaryCtaHref==="/sign-up";
+  const ctaHref=requestHref?(isAuthenticated&&user?.userType==="homeowner"?"/post-job":"/sign-up"):primaryCtaHref;
+  const startRequest=()=>{if(requestHref){if(ctaHref==="/sign-up")saveRequestStart("");trackGrowth("job_request_start","homeowner");}};
   useEffect(() => {
     document.title = pageTitle;
 
@@ -233,7 +240,7 @@ export default function SeoLandingPage({
                 },
               },
             },
-      provider: {
+      broker: {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
         name: "SaskHandy",
@@ -324,7 +331,7 @@ export default function SeoLandingPage({
             asChild
             className="rounded-full bg-emerald-700 hover:bg-emerald-800"
           >
-            <Link href="/post-job">Request help</Link>
+            <Link href={ctaHref} onClick={startRequest}>Request help</Link>
           </Button>
         </div>
       </header>
@@ -376,7 +383,7 @@ export default function SeoLandingPage({
                     size="lg"
                     className="rounded-full bg-emerald-700 hover:bg-emerald-800"
                   >
-                    <Link href={primaryCtaHref}>
+                    <Link href={ctaHref} onClick={startRequest}>
                       {primaryCtaText}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
@@ -401,6 +408,7 @@ export default function SeoLandingPage({
                     src={heroImage}
                     alt={`${serviceName ?? primaryCategory} in ${locationName}`}
                     className="block h-[420px] w-full object-cover"
+                    width={1200} height={800} decoding="async" fetchPriority="high"
                   />
                 </div>
               </div>
@@ -656,7 +664,7 @@ export default function SeoLandingPage({
                     asChild
                     className="rounded-full bg-emerald-700 hover:bg-emerald-800"
                   >
-                    <Link href={primaryCtaHref}>
+                    <Link href={ctaHref} onClick={startRequest}>
                       {primaryCtaText}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
@@ -664,6 +672,12 @@ export default function SeoLandingPage({
                 </div>
               </div>
 
+              <div className="mt-6 flex flex-wrap gap-3 text-sm text-emerald-800">
+                <Link href="/saskatoon-handyman-services" className="underline">Saskatoon services</Link>
+                <Link href="/furniture-assembly-saskatoon" className="underline">Furniture assembly</Link>
+                <Link href="/snow-removal-saskatoon" className="underline">Snow removal</Link>
+                <Link href="/handyman-jobs-saskatoon" className="underline">Offer your skills</Link>
+              </div>
               {relatedLinks.length > 0 ? (
                 <div className="mt-6 flex flex-wrap gap-3">
                   {relatedLinks.map((link) => (
@@ -683,7 +697,7 @@ export default function SeoLandingPage({
                   asChild
                   className="rounded-full bg-emerald-700 hover:bg-emerald-800"
                 >
-                  <Link href={primaryCtaHref}>
+                  <Link href={ctaHref} onClick={startRequest}>
                     {primaryCtaText}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>

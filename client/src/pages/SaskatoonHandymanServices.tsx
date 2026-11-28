@@ -4,9 +4,9 @@ export default function SaskatoonHandymanServicesPage() {
   return (
     <SeoLandingPage
       title="Handyman Services in Saskatoon"
-      pageTitle="Handyman Services Saskatoon | SaskHandy"
+      pageTitle="Handyman Services in Saskatoon | Compare Local Quotes | SaskHandy"
       locationName="Saskatoon"
-      metaDescription="Find handyman services in Saskatoon. Post home repair jobs for furniture assembly, TV mounting, plumbing repairs, electrical help, drywall repair, painting, yard work, fence repair, gutter cleaning, and general handyman services on SaskHandy."
+      metaDescription="Need a handyman in Saskatoon? Request quotes for home repairs, furniture assembly, TV mounting, drywall and maintenance. Compare local profiles before choosing."
       badge="Local handyman services in Saskatoon"
       intro="SaskHandy helps Saskatoon homeowners find local handyman services for furniture assembly, TV mounting, drywall patch repair, leaky faucet repair, light fixture installation, interior painting touch-ups, yard work, fence repair, gutter cleaning, and other everyday home repair jobs."
       secondaryIntro="Whether you need one small repair or several home maintenance tasks completed, SaskHandy makes it easier to post your job, compare bids, message local handymen, and manage the work in one place."
@@ -67,6 +67,11 @@ export default function SaskatoonHandymanServicesPage() {
       bottomTitle="Looking for local handyman services in Saskatoon?"
       bottomParagraph="Post your home repair or maintenance job on SaskHandy and connect with local help for furniture assembly, TV mounting, plumbing repairs, electrical help, drywall repair, painting, gutter cleaning, yard work, fence repair, seasonal maintenance, and general handyman services in Saskatoon and nearby Saskatchewan communities."
       relatedLinks={[
+        {href:"/snow-removal-saskatoon",label:"Snow removal in Saskatoon"},
+        {href:"/furniture-assembly-saskatoon",label:"Furniture assembly in Saskatoon"},
+        {href:"/property-maintenance-saskatoon",label:"Rental and property maintenance"},
+        {href:"/house-cleaning-saskatoon",label:"House cleaning in Saskatoon"},
+        {href:"/handyman-jobs-saskatoon",label:"Find handyman work in Saskatoon"},
         { href: "/tv-mounting-saskatoon", label: "TV Mounting Saskatoon" },
         {
           href: "/ring-doorbell-installation-saskatoon",
@@ -75,14 +80,6 @@ export default function SaskatoonHandymanServicesPage() {
         {
           href: "/smart-doorbell-installation-saskatoon",
           label: "Smart Doorbell Installation Saskatoon",
-        },
-        {
-          href: "/professional-tv-mounting-saskatoon",
-          label: "Professional TV Mounting Saskatoon",
-        },
-        {
-          href: "/tv-installation-service-saskatoon",
-          label: "TV Installation Service Saskatoon",
         },
         {
           href: "/best-tv-wall-mount-saskatoon",

@@ -513,7 +513,7 @@ export function TvMountingSaskatoonPage() {
     <SeoLandingPage
       locationName="Saskatoon"
       title="TV Mounting in Saskatoon"
-      pageTitle="TV Mounting Saskatoon | Post Your Job & Get Local Bids | SaskHandy"
+      pageTitle="TV Mounting in Saskatoon | Compare Local Quotes | SaskHandy"
       metaDescription="Need TV mounting in Saskatoon? Post your job on SaskHandy and get bids from local handymen for wall mounting, cable management, and setup."
       badge="TV mounting in Saskatoon"
       intro="Need a TV mounted safely and cleanly? SaskHandy helps Saskatoon homeowners post TV mounting jobs and get bids from local handymen."
@@ -1179,7 +1179,7 @@ const localServicePages = {
   },
   drywallRepair: {
     title: "Drywall Repair and Patching in Saskatoon",
-    pageTitle: "Drywall Repair and Patching Saskatoon | SaskHandy",
+    pageTitle: "Drywall Repair in Saskatoon | Compare Local Quotes | SaskHandy",
     metaDescription:
       "Need drywall repair in Saskatoon? Post your job for holes, dents, cracks, patches, texture touch-ups, and local handyman bids.",
     canonicalPath: "/drywall-repair-and-patching-saskatoon",
@@ -1579,7 +1579,7 @@ const localServicePages = {
   },
   ikeaAssembly: {
     title: "IKEA Furniture Assembly in Saskatoon",
-    pageTitle: "IKEA Furniture Assembly Saskatoon | Local Assembly Help | SaskHandy",
+    pageTitle: "IKEA Furniture Assembly in Saskatoon | SaskHandy",
     metaDescription:
       "Need IKEA furniture assembly in Saskatoon? Post your job for beds, dressers, cabinets, shelves, wardrobes, and local handyman bids.",
     canonicalPath: "/ikea-furniture-assembly-saskatoon",

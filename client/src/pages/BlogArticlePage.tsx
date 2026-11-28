@@ -21,6 +21,83 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "snow-removal-quote-checklist-saskatoon": {
+  "title": "Snow Removal in Saskatoon: What to Include in a Quote Request",
+  "pageTitle": "Snow Removal in Saskatoon: What to Include in a Quote Request | SaskHandy",
+  "metaDescription": "A clear request helps local snow removal providers understand the work before they quote. Compare scope and timing instead of assuming a flat rate.",
+  "badge": "Homeowner guide",
+  "intro": "A clear request helps local snow removal providers understand the work before they quote. Compare scope and timing instead of assuming a flat rate.",
+  "readTime": "3 min read",
+  "sections": [
+    {
+      "heading": "Describe the areas that need clearing",
+      "paragraphs": [
+        "List the driveway, sidewalk, steps and entrances. Include approximate dimensions, snow depth, ice, parking access and where snow can be placed. Share a photo if possible without showing private details."
+      ]
+    },
+    {
+      "heading": "Compare one-time and recurring work",
+      "paragraphs": [
+        "Ask whether clearing after each snowfall or one visit is included. Agree on the snowfall threshold, timing, de-icing, equipment and any additional charges. Request availability before relying on a visit."
+      ]
+    },
+    {
+      "heading": "Compare the full quote",
+      "paragraphs": [
+        "Prices depend on the area, snow depth, ice, equipment and scope. SaskHandy does not yet have enough verified local transaction data to publish a reliable average. Ask available professionals for comparable quotes and confirm the scope before hiring."
+      ]
+    }
+  ],
+  "relatedLinks": [
+    {
+      "href": "/snow-removal-saskatoon",
+      "label": "Request snow removal quotes"
+    },
+    {
+      "href": "/property-maintenance-saskatoon",
+      "label": "Property maintenance"
+    }
+  ]
+},
+  "finding-handyman-customers-saskatoon": {
+  "title": "How to Find Handyman Customers in Saskatoon",
+  "pageTitle": "How to Find Handyman Customers in Saskatoon | SaskHandy",
+  "metaDescription": "Start with the services you can deliver reliably, build trust and make it easy for customers to understand your quotes. A marketplace can complement your own outreach.",
+  "badge": "Professional guide",
+  "intro": "Start with the services you can deliver reliably, build trust and make it easy for customers to understand your quotes. A marketplace can complement your own outreach.",
+  "readTime": "3 min read",
+  "sections": [
+    {
+      "heading": "Choose the work you can do well",
+      "paragraphs": [
+        "List specific services, your service area, tools, qualifications and availability. Avoid regulated work unless properly qualified. Ask past customers for honest reviews with permission."
+      ]
+    },
+    {
+      "heading": "Make it easy for customers to request a quote",
+      "paragraphs": [
+        "Share a profile and examples of your own completed work with consent. Explain the scope, materials, labour, taxes where applicable, exclusions and timing in a written quote. Do not promise dates you cannot meet."
+      ]
+    },
+    {
+      "heading": "Use local channels and keep your commitments",
+      "paragraphs": [
+        "Respond to genuine requests in community groups where allowed, ask satisfied customers for referrals, and approach property managers with a clear service list. On SaskHandy, complete ID Name Matched approval before bidding and use Quick Quotes for your existing customers. Job availability varies. Review applicable fees before accepting."
+      ]
+    }
+  ],
+  "relatedLinks": [
+    {
+      "href": "/handyman-jobs-saskatoon",
+      "label": "Join as a professional"
+    },
+    {
+      "href": "/handyman-quote-builder",
+      "label": "Quick Quotes"
+    }
+  ]
+},
+
   "how-to-hire-a-handyman-in-saskatchewan": {
     title: "How to Hire a Handyman in Saskatchewan",
     pageTitle: "How to Hire a Handyman in Saskatchewan | SaskHandy",

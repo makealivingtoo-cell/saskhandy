@@ -2,6 +2,7 @@ import { readRequestStart, clearRequestStart, consumeBookingReturn } from "@/lib
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { trackCompleteRegistration } from "@/lib/metaPixel";
 import { Eye, EyeOff, Hammer, Loader2, UserCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -72,6 +73,7 @@ export default function SignUp() {
     onSuccess: (data: any) => {
       if (userType === "handyman") clearRequestStart();
       trackCompleteRegistration("website", userType);
+      trackGrowth("sign_up", userType);
 
       if (data?.emailSent === false) {
         toast.warning(

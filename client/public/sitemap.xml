@@ -264,11 +264,6 @@
   </url>
 
   <url>
-    <loc>https://saskhandy.com/open-jobs-saskatoon</loc>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
     <loc>https://saskhandy.com/blog/how-to-hire-a-handyman-in-saskatchewan</loc>
     <priority>0.8</priority>
   </url>
@@ -293,4 +288,12 @@
     <priority>0.3</priority>
   </url>
 
+  <url><loc>https://saskhandy.com/snow-removal-saskatoon</loc></url>
+  <url><loc>https://saskhandy.com/furniture-assembly-saskatoon</loc></url>
+  <url><loc>https://saskhandy.com/property-maintenance-saskatoon</loc></url>
+  <url><loc>https://saskhandy.com/house-cleaning-saskatoon</loc></url>
+  <url><loc>https://saskhandy.com/handyman-jobs-saskatoon</loc></url>
+  <url><loc>https://saskhandy.com/handyman-quote-builder</loc></url>
+  <url><loc>https://saskhandy.com/blog/snow-removal-quote-checklist-saskatoon</loc></url>
+  <url><loc>https://saskhandy.com/blog/finding-handyman-customers-saskatoon</loc></url>
 </urlset>

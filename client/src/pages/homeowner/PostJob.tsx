@@ -2,6 +2,7 @@ import PhotoDescription from "@/components/PhotoDescription";
 import VoiceDescription from "@/components/VoiceDescription";
 import { readRequestStart, clearRequestStart } from "@/lib/requestDraft";
 import { readJobBudget, formatJobBudget } from "@shared/jobBudget";
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { trackJobLead } from "@/lib/metaPixel";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
@@ -279,6 +280,7 @@ export default function PostJob() {
     onSuccess: () => {
       if (user?.userType === "homeowner" && user.role !== "admin") {
         trackJobLead();
+        trackGrowth("job_request_submitted","homeowner");
       }
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
       toast.success("Your request is live. You can track quotes from your dashboard.");

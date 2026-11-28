@@ -16,10 +16,17 @@ const siteUrl = "https://saskhandy.com";
 
 // Explicit metadata for public pages outside the service/article templates.
 const publicPages = {
+  "/snow-removal-saskatoon": {"title":"Snow Removal in Saskatoon | SaskHandy","description":"Request local help clearing your Saskatoon driveway, sidewalks or steps. Compare snow removal quotes, confirm availability and agree on the work before hiring."},
+  "/furniture-assembly-saskatoon": {"title":"Furniture Assembly in Saskatoon | SaskHandy","description":"Need a bed, desk, dresser or flat-pack furniture assembled in Saskatoon? Request local assembly quotes and compare profiles on SaskHandy."},
+  "/property-maintenance-saskatoon": {"title":"Property Maintenance in Saskatoon | SaskHandy","description":"Request local help with rental turnover, small repairs and seasonal property maintenance in Saskatoon. Compare quotes and clarify scope before choosing."},
+  "/house-cleaning-saskatoon": {"title":"House Cleaning Help in Saskatoon | SaskHandy","description":"Request local cleaning help for move-in, move-out or everyday home cleaning in Saskatoon. Compare available quotes and confirm what is included."},
+  "/handyman-jobs-saskatoon": {"title":"Find Handyman Work in Saskatoon | SaskHandy","description":"Join SaskHandy as an independent local professional, complete your profile and ID review, browse available requests and submit your own quotes."},
+  "/handyman-quote-builder": {"title":"Quick Quotes for Independent Handymen | SaskHandy","description":"Create and share professional quotes with your own customers using SaskHandy. Organize scope, line items, taxes where applicable and customer approval."},
+
   "/": {
-    title: "SaskHandy | Saskatoon Handyman Services",
+    title: "Saskatoon Handyman Services & Local Help | SaskHandy",
     description:
-      "Post home repair and maintenance jobs on SaskHandy. Compare bids, review handyman profiles, and connect with local help in Saskatoon and Saskatchewan.",
+      "Need help with home repairs, assembly or maintenance in Saskatoon? Request local quotes, compare profiles, and choose a professional. Offer your skills on SaskHandy.",
   },
   "/about": {
     title: "About SaskHandy | Saskatchewan Home Services Marketplace",
@@ -75,6 +82,7 @@ async function getRoutes() {
   const serviceRoutes = routeDefinitions
     .filter(([, route, component]) => {
       return (
+        !Object.hasOwn(publicPages, route) &&
         !route.includes(":") &&
         !route.startsWith("/open-jobs") &&
         component.endsWith("Page") &&
@@ -442,6 +450,12 @@ async function main() {
       }
     }
 
+    // Verify sitemap entries resolve to an actual prerendered public page.
+    const sitemap=await fs.readFile(path.join(publicDirectory,"sitemap.xml"),"utf8");
+    const sitemapRoutes=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url])=>{const parsed=new URL(url);if(parsed.origin!==siteUrl)throw new Error("Unexpected sitemap origin");return parsed.pathname;});
+    if(new Set(sitemapRoutes).size!==sitemapRoutes.length)throw new Error("Duplicate sitemap URLs");
+    for(const route of sitemapRoutes)if(!routes.includes(route))throw new Error("Sitemap URL not prerendered: "+route);
+    for(const route of Object.keys(publicPages))if(!sitemapRoutes.includes(route))throw new Error("Public landing page missing from sitemap: "+route);
     // Publish only after every page succeeds.
     await fs.rm(outputDirectory, { recursive: true, force: true });
     await fs.rename(stagingDirectory, outputDirectory);

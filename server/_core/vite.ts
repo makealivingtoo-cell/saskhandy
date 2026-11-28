@@ -267,6 +267,7 @@ export function serveStatic(app: Express) {
 
   registerServiceRedirects(app);
 
+  app.use((req,res,next)=>{if(req.path==="/index.html")res.setHeader("X-Robots-Tag","noindex, nofollow");next();});
   app.use(
     express.static(distPath, {
       index: false,
@@ -304,6 +305,7 @@ export function serveStatic(app: Express) {
     }
 
     if (isApplicationRoute(pathname) || (process.env.SASKHANDY_STAGING_PREVIEW === '1' && req.accepts('html') && !pathname.startsWith('/api/') && !path.extname(pathname))) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
       res.sendFile(indexPath, (error) => {
         if (error) next(error);
       });

@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 
 const posts = [
+{"slug":"snow-removal-quote-checklist-saskatoon","title":"Snow Removal in Saskatoon: What to Include in a Quote Request","excerpt":"A clear request helps local snow removal providers understand the work before they quote. Compare scope and timing instead of assuming a flat rate."},
+{"slug":"finding-handyman-customers-saskatoon","title":"How to Find Handyman Customers in Saskatoon","excerpt":"Start with the services you can deliver reliably, build trust and make it easy for customers to understand your quotes. A marketplace can complement your own outreach."},
+
   {
     slug: "how-to-hire-a-handyman-in-saskatchewan",
     title: "How to Hire a Handyman in Saskatchewan",

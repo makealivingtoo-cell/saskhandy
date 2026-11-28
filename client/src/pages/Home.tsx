@@ -1,3 +1,4 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import HomeAiAssistant from "@/components/HomeAiAssistant";
@@ -16,9 +17,12 @@ import { saveRequestStart, readRequestStart } from "@/lib/requestDraft";
 import { Link, useLocation } from "wouter";
 
 const categories = [
+  {label:"Snow removal",href:"/snow-removal-saskatoon"},
+  {label:"Property maintenance",href:"/property-maintenance-saskatoon"},
+  {label:"House cleaning",href:"/house-cleaning-saskatoon"},
   {
     label: "Furniture Assembly",
-    href: "/furniture-assembly-saskatchewan",
+    href: "/furniture-assembly-saskatoon",
   },
   {
     label: "TV Mounting",
@@ -104,9 +108,9 @@ export default function HomePage() {
 
     const siteUrl = "https://saskhandy.com";
     const siteName = "SaskHandy";
-    const pageTitle = "SaskHandy | Saskatchewan Home Jobs & Handyman Services";
+    const pageTitle = "Saskatoon Handyman Services & Local Help | SaskHandy";
     const description =
-      "Find local help for everyday home projects. Compare quotes, review profiles and manage your job in one place.";
+      "Need help with home repairs, assembly or maintenance in Saskatoon? Request local quotes, compare profiles, and choose a professional. Offer your skills on SaskHandy.";
 
     document.title = pageTitle;
 
@@ -248,25 +252,25 @@ export default function HomePage() {
               <div className="max-w-2xl">
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800">
                   <MapPin className="h-4 w-4" />
-                  Local help across Saskatchewan
+                  Local help in Saskatoon
                 </div>
 
                 <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight text-slate-950 md:text-5xl">
-                  Home projects. Made simple.
+                  Need a hand with your home?
                 </h1>
 
                 <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
                   Tell us what needs doing. Get quotes from local professionals, compare your options and manage your job in one place.
                 </p>
 
-                <form onSubmit={event=>{event.preventDefault();saveRequestStart(requestIdea);navigate("/sign-up");}} className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <form onSubmit={event=>{event.preventDefault();saveRequestStart(requestIdea);trackGrowth("job_request_start","homeowner");navigate("/sign-up");}} className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <label htmlFor="home-request" className="block text-base font-semibold">What do you need help with?</label>
                   <textarea id="home-request" value={requestIdea} onChange={event=>setRequestIdea(event.target.value)} maxLength={2000} rows={3} placeholder="e.g. I need someone to mount my TV this weekend" className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 text-base focus-visible:outline-2 focus-visible:outline-emerald-700" />
                   <Button type="submit" size="lg" className="mt-3 w-full rounded-xl bg-emerald-800 hover:bg-emerald-900">Find local help <ArrowRight className="ml-2 h-4 w-4" /></Button>
                   <p className="mt-2 text-sm text-slate-600">Free to start. Create or sign in to your account before publishing.</p>
                   <Link href="/book" className="mt-3 inline-block text-sm font-medium text-emerald-800 underline">See available fixed-price services</Link>
                 </form>
-                <Link href="/sign-up?role=handyman" className="mt-5 inline-block text-sm font-medium text-emerald-800 underline underline-offset-4">Find work as a professional</Link>
+                <Link href="/handyman-jobs-saskatoon" className="mt-5 inline-block text-sm font-medium text-emerald-800 underline underline-offset-4">Find work as a professional</Link>
               </div>
 
               <div>
@@ -539,7 +543,7 @@ export default function HomePage() {
                   variant="outline"
                   className="rounded-full border-white/30 bg-transparent px-8 text-base text-white hover:bg-white/10"
                 >
-                  <Link href="/sign-up?role=handyman">Join as a professional</Link>
+                  <Link href="/handyman-jobs-saskatoon">Join as a professional</Link>
                 </Button>
               </div>
             </div>
@@ -573,6 +577,8 @@ export default function HomePage() {
               <Link href="/about" className="hover:text-slate-900">
                 About Us
               </Link>
+              <Link href="/handyman-jobs-saskatoon" className="hover:text-slate-900">Find handyman work</Link>
+              <Link href="/handyman-quote-builder" className="hover:text-slate-900">Quick Quotes</Link>
               <Link href="/blog" className="hover:text-slate-900">
                 Blog
               </Link>

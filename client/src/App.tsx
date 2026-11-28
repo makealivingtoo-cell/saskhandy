@@ -9,6 +9,7 @@ import { AddToHomeScreen } from "./components/AddToHomeScreen";
 
 // Pages
 import Home from "./pages/Home";
+import { SnowRemovalPage, FurnitureAssemblyLocalPage, PropertyMaintenancePage, HouseCleaningLocalPage, HandymanJobsLocalPage, QuoteBuilderLandingPage } from "./pages/GrowthLandingPages";
 import AboutPage from "./pages/AboutPage";
 import BlogPage from "./pages/BlogPage";
 import BlogArticlePage from "./pages/BlogArticlePage";
@@ -143,20 +144,13 @@ function MetaPixelPageViewTracker() {
 
 function GoogleAnalyticsPageViewTracker() {
   const [location] = useLocation();
-  const hasMounted = useRef(false);
 
   useEffect(() => {
-    if (!hasMounted.current) {
-      hasMounted.current = true;
-      return;
-    }
-
     const gtag = (window as any).gtag;
 
     if (typeof gtag === "function") {
-      gtag("config", "G-04W23ZEZM6", {
-        page_path: location,
-      });
+      const path=location.split(/[?#]/)[0].replace(/^\/(quote|jobs|profile|support)\/[^/]+/,"/$1/:id").replace(/^\/handyman\/jobs\/[^/]+/,"/handyman/jobs/:id");
+      gtag("event", "page_view", {page_path:path,page_location:window.location.origin+path,page_referrer:document.referrer?new URL(document.referrer).origin:""});
     }
   }, [location]);
 
@@ -168,6 +162,12 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/about" component={AboutPage} />
+      <Route path="/snow-removal-saskatoon" component={SnowRemovalPage} />
+      <Route path="/furniture-assembly-saskatoon" component={FurnitureAssemblyLocalPage} />
+      <Route path="/property-maintenance-saskatoon" component={PropertyMaintenancePage} />
+      <Route path="/house-cleaning-saskatoon" component={HouseCleaningLocalPage} />
+      <Route path="/handyman-jobs-saskatoon" component={HandymanJobsLocalPage} />
+      <Route path="/handyman-quote-builder" component={QuoteBuilderLandingPage} />
       <Route path="/blog" component={BlogPage} />
       <Route path="/blog/:slug" component={BlogArticlePage} />
       <Route path="/open-jobs-saskatoon" component={OpenJobsSaskatoonPage} />

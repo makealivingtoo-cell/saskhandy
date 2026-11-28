@@ -11,7 +11,7 @@ export default function FurnitureAssemblySaskatchewanPage() {
       intro="SaskHandy helps homeowners find furniture assembly services in Saskatchewan for IKEA furniture, bed frames, desks, shelving units, dressers, dining sets, TV stands, nursery furniture, office furniture, and other home setup jobs."
       secondaryIntro="Whether you need IKEA furniture assembly in Saskatoon, a desk setup in Regina, a bed frame built in Moose Jaw, or general furniture assembly in another Saskatchewan community, SaskHandy makes it easier to post the job and connect with local help."
       heroImage="/images/hero-handyman.jpg"
-      primaryCtaText="Book Furniture Assembly"
+      primaryCtaText="Request Furniture Assembly Quotes"
       secondaryCtaText="View Saskatchewan Services"
       secondaryCtaHref="/saskatchewan-handyman-services"
       sectionTitle="Popular furniture assembly jobs in Saskatchewan"
@@ -59,6 +59,7 @@ export default function FurnitureAssemblySaskatchewanPage() {
       bottomTitle="Need furniture assembly in Saskatoon, Regina, or nearby?"
       bottomParagraph="Post your furniture assembly job on SaskHandy and connect with local help for IKEA furniture assembly, bed frame assembly, dresser assembly, desk setup, bookshelf assembly, dining table setup, TV stand assembly, nursery furniture setup, office furniture, storage units, and other home setup jobs across Saskatchewan."
       relatedLinks={[
+        {href:"/furniture-assembly-saskatoon",label:"Furniture assembly in Saskatoon"},
         { href: "/saskatchewan-handyman-services", label: "Saskatchewan Handyman Services" },
         { href: "/saskatoon-handyman-services", label: "Saskatoon Handyman Services" },
         { href: "/regina-handyman-services", label: "Regina Handyman Services" },
