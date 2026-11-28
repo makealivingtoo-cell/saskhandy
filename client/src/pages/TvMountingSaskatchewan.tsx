@@ -63,6 +63,8 @@ export default function TvMountingSaskatchewanPage() {
       bottomTitle="Looking for TV wall mounting in Saskatoon, Regina, or nearby?"
       bottomParagraph="Post your TV mounting job on SaskHandy and connect with local help for TV wall mounting, bracket installation, cable management, soundbar mounting, living room TV setup, bedroom TV installation, media console setup, and simple home theater projects across Saskatchewan."
       relatedLinks={[
+        {href:"/tv-mounting-saskatoon",label:"TV mounting in Saskatoon"},
+        {href:"/tv-mounting-regina",label:"TV mounting in Regina"},
         { href: "/saskatchewan-handyman-services", label: "Saskatchewan Handyman Services" },
         { href: "/saskatoon-handyman-services", label: "Saskatoon Handyman Services" },
         { href: "/regina-handyman-services", label: "Regina Handyman Services" },

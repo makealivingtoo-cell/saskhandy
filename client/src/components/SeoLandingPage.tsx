@@ -62,6 +62,7 @@ type SeoLandingPageProps = {
   bottomParagraph: string;
   relatedLinks?: RelatedLink[];
   articleSections?: ArticleSection[];
+  serviceGroups?: {heading:string; links:RelatedLink[]}[];
 };
 
 export default function SeoLandingPage({
@@ -90,6 +91,7 @@ export default function SeoLandingPage({
   bottomParagraph,
   relatedLinks = [],
   articleSections = [],
+  serviceGroups = [],
 }: SeoLandingPageProps) {
   const {isAuthenticated,user}=useAuth();
   const requestHref=primaryCtaHref==="/post-job"||primaryCtaHref==="/sign-up";
@@ -565,6 +567,7 @@ export default function SeoLandingPage({
           </div>
         </section>
 
+        {serviceGroups.length>0 && <section className="border-t border-slate-200 bg-white"><div className="container py-12"><h2 className="text-3xl font-bold tracking-tight">Find help by service</h2><p className="mt-3 text-slate-600">Choose the kind of work you need. Availability varies; confirm scope and qualifications before hiring.</p><div className="mt-6 grid gap-5 md:grid-cols-2">{serviceGroups.map(group=><section key={group.heading} className="rounded-2xl border p-5"><h3 className="font-semibold text-lg">{group.heading}</h3><ul className="mt-3 space-y-2">{group.links.map(link=><li key={link.href}><Link href={link.href} className="text-emerald-800 underline underline-offset-4">{link.label}</Link></li>)}</ul></section>)}</div></div></section>}
         {hasArticleContent ? (
           <section className="border-t border-slate-200 bg-white">
             <article className="container max-w-4xl py-16">
@@ -676,10 +679,9 @@ export default function SeoLandingPage({
               </div>
 
               <div className="mt-6 flex flex-wrap gap-3 text-sm text-emerald-800">
-                <Link href="/saskatoon-handyman-services" className="underline">Saskatoon services</Link>
-                <Link href="/furniture-assembly-saskatoon" className="underline">Furniture assembly</Link>
-                <Link href="/snow-removal-saskatoon" className="underline">Snow removal</Link>
-                <Link href="/handyman-jobs-saskatoon" className="underline">Offer your skills</Link>
+                {locationName==="Saskatoon" && <><Link href="/saskatoon-handyman-services" className="underline">Saskatoon services</Link><Link href="/furniture-assembly-saskatoon" className="underline">Furniture assembly</Link><Link href="/snow-removal-saskatoon" className="underline">Snow removal</Link></>}
+                <Link href="/handyman-jobs-saskatoon" className="underline">Offer your skills in Saskatoon</Link>
+                <Link href="/blog" className="underline">Practical home and professional guides</Link>
               </div>
               {relatedLinks.length > 0 ? (
                 <div className="mt-6 flex flex-wrap gap-3">

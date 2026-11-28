@@ -1,3 +1,4 @@
+import { parseJobRouteId } from "@shared/jobRouteId";
 import JobServiceTools from "@/components/JobServiceTools";
 import RefundSettlement from "@/components/RefundSettlement";
 import JobAppointment from "@/components/JobAppointment";
@@ -90,7 +91,7 @@ function getProfileCompletionStatus(user: any, profile: any) {
 
 export default function HandymanJobDetails() {
   const { id } = useParams();
-  const jobId = parseInt(id ?? "0");
+  const jobId = parseJobRouteId(id);
   const { user, isAuthenticated, loading } = useAuth();
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();

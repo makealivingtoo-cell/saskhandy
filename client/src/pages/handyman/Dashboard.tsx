@@ -1,3 +1,4 @@
+import { professionalJobHref } from "@shared/jobRouteId";
 import PublishBookingSlots from "@/components/PublishBookingSlots";
 import ProfessionalTools from "@/components/ProfessionalTools";
 import AppointmentSchedule from "@/components/AppointmentSchedule";
@@ -1346,7 +1347,7 @@ setCreatedDraftId(null); } }}>Close</Button></div>
           ) : (
             <div className="space-y-3">
               {myBids.slice(0, 5).map((bid) => (
-                <Link key={bid.id} href={`/handyman/jobs/${bid.jobId}`}>
+                <Link key={bid.id} href={professionalJobHref(bid.jobId)}>
                   <div className="bg-white rounded-xl border border-border/60 p-4 hover:border-primary/30 hover:shadow-sm transition-all cursor-pointer">
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex-1 min-w-0">

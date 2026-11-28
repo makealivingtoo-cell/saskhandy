@@ -54,10 +54,10 @@ const applicationRoutes = new Set([
 // These patterns recognize app routes, not database record existence.
 const dynamicApplicationRoutes = [
   /^\/quote\/[^/]+$/,
-  /^\/jobs\/[^/]+$/,
-  /^\/jobs\/[^/]+\/edit$/,
+  /^\/jobs\/[1-9]\d*$/,
+  /^\/jobs\/[1-9]\d*\/edit$/,
   /^\/support\/[^/]+$/,
-  /^\/handyman\/jobs\/[^/]+$/,
+  /^\/handyman\/jobs\/[1-9]\d*$/,
   /^\/profile\/[^/]+$/,
 ];
 

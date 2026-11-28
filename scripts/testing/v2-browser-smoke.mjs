@@ -17,6 +17,8 @@ try{
  const sitemap=await (await fetch(origin+"/sitemap.xml")).text();
  for(const path of seoRoutes){const response=await fetch(origin+path);assert.equal(response.status,200);assert(!/noindex/i.test(response.headers.get("x-robots-tag")??""));const html=await response.text();assert(html.includes("https://saskhandy.com"+path),"canonical missing "+path);assert(html.includes("<h1"),"prerendered heading missing "+path);assert(sitemap.includes("https://saskhandy.com"+path),"sitemap missing "+path);}
  for(const path of ["/dashboard","/handyman/dashboard","/quote/synthetic-token","/jobs/123","/open-jobs-saskatoon","/index.html"]){const response=await fetch(origin+path);assert.match(response.headers.get("x-robots-tag")??"",/noindex/i,"missing noindex "+path);}
+ const invalid=await fetch(origin+"/handyman/jobs/NaN");assert.equal(invalid.status,404);assert.match(invalid.headers.get("x-robots-tag")??"",/noindex/i);
+ const localHub=await (await fetch(origin+"/saskatoon-handyman-services")).text();for(const path of ["/deadbolt-and-door-lock-replacement-saskatoon","/wayfair-furniture-assembler-saskatoon","/fence-repair-and-gate-fix-saskatoon","/faucet-repair-and-installation-saskatoon","/blinds-and-curtain-rod-installation-saskatoon"])assert(localHub.includes(`href="${path}"`),"Local service hub link missing "+path);
  const redirect=await fetch(origin+"/professional-tv-mounting-saskatoon?utm_source=test",{redirect:"manual"});assert.equal(redirect.status,301);assert.equal(redirect.headers.get("location"),"/tv-mounting-saskatoon?utm_source=test");
  browser=await chromium.launch({headless:true});
  for(const [label,width,height] of [["mobile",390,844],["desktop",1440,900]]){

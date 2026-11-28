@@ -1,3 +1,4 @@
+import { parseJobRouteId } from "@shared/jobRouteId";
 import JobServiceTools from "@/components/JobServiceTools";
 import RefundSettlement from "@/components/RefundSettlement";
 import BookingHold from "@/components/BookingHold";
@@ -507,7 +508,7 @@ function BidChatDrawer({
 
 export default function JobDetails() {
   const { id } = useParams();
-  const jobId = parseInt(id ?? "0");
+  const jobId = parseJobRouteId(id);
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();

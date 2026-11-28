@@ -1,3 +1,4 @@
+import { professionalJobHref } from "@shared/jobRouteId";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -33,7 +34,7 @@ export default function MyBids() {
   type Bid = NonNullable<typeof bids>[number];
 
   const BidCard = ({ bid }: { bid: Bid }) => (
-    <Link href={`/handyman/jobs/${bid.jobId}`}>
+    <Link href={professionalJobHref(bid.jobId)}>
       <div className="bg-white rounded-xl border border-border/60 p-5 hover:border-primary/30 hover:shadow-sm transition-all cursor-pointer">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">

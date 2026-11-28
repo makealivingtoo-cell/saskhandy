@@ -1,3 +1,4 @@
+import { professionalJobHref } from "@shared/jobRouteId";
 import { formatJobBudget } from "@shared/jobBudget";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
@@ -307,7 +308,7 @@ export default function BrowseJobs() {
               const recent = isRecentlyPosted(job.createdAt);
 
               return (
-                <Link key={job.id} href={`/handyman/jobs/${job.id}`}>
+                <Link key={job.id} href={professionalJobHref(job.id)}>
                   <article className="group bg-white rounded-2xl border border-border/60 p-4 sm:p-5 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer h-full flex flex-col active:scale-[0.995]">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">

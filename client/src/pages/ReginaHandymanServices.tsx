@@ -63,6 +63,12 @@ export default function ReginaHandymanServicesPage() {
       bottomTitle="Looking for local handyman services in Regina?"
       bottomParagraph="Post your home repair or maintenance job on SaskHandy and connect with local help for furniture assembly, TV mounting, plumbing repairs, electrical help, drywall repair, painting, gutter cleaning, yard work, fence repair, seasonal maintenance, and general handyman services in Regina and nearby Saskatchewan communities."
       relatedLinks={[
+        {href:"/tv-mounting-regina",label:"TV mounting in Regina"},
+        {href:"/furniture-assembly-regina",label:"Furniture assembly in Regina"},
+        {href:"/drywall-repair-regina",label:"Drywall repair in Regina"},
+        {href:"/fence-repair-regina",label:"Fence repair in Regina"},
+        {href:"/deck-repair-regina",label:"Deck repair in Regina"},
+        {href:"/ring-doorbell-installation-regina",label:"Ring doorbell installation in Regina"},
         { href: "/saskatchewan-handyman-services", label: "Saskatchewan Handyman Services" },
         { href: "/saskatoon-handyman-services", label: "Saskatoon Handyman Services" },
         { href: "/moose-jaw-handyman-services", label: "Moose Jaw Handyman Services" },

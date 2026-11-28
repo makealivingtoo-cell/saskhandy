@@ -50,6 +50,136 @@ export default function SaskatoonHandymanServicesPage() {
       ]}
       bottomTitle="Looking for local handyman services in Saskatoon?"
       bottomParagraph="Post your home repair or maintenance job on SaskHandy and connect with local help for furniture assembly, TV mounting, plumbing repairs, electrical help, drywall repair, painting, gutter cleaning, yard work, fence repair, seasonal maintenance, and general handyman services in Saskatoon and nearby Saskatchewan communities."
+      serviceGroups={[
+  {
+    "heading": "Furniture, mounting and installations",
+    "links": [
+      {
+        "href": "/furniture-assembly-saskatoon",
+        "label": "Furniture assembly"
+      },
+      {
+        "href": "/ikea-furniture-assembly-saskatoon",
+        "label": "IKEA furniture assembly"
+      },
+      {
+        "href": "/wayfair-furniture-assembler-saskatoon",
+        "label": "Wayfair furniture assembly"
+      },
+      {
+        "href": "/tv-mounting-saskatoon",
+        "label": "TV mounting"
+      },
+      {
+        "href": "/blinds-and-curtain-rod-installation-saskatoon",
+        "label": "Blinds and curtain rods"
+      },
+      {
+        "href": "/wall-hanging-mirror-and-art-installation-saskatoon",
+        "label": "Mirrors and artwork"
+      },
+      {
+        "href": "/bbq-assembly-service-saskatoon",
+        "label": "BBQ assembly"
+      }
+    ]
+  },
+  {
+    "heading": "Doors, walls and interior repairs",
+    "links": [
+      {
+        "href": "/deadbolt-and-door-lock-replacement-saskatoon",
+        "label": "Deadbolt and door lock replacement"
+      },
+      {
+        "href": "/interior-door-hanging-service-saskatoon",
+        "label": "Interior door hanging"
+      },
+      {
+        "href": "/drywall-repair-and-patching-saskatoon",
+        "label": "Drywall repair and patching"
+      },
+      {
+        "href": "/baseboard-and-trim-installation-saskatoon",
+        "label": "Baseboard and trim"
+      },
+      {
+        "href": "/interior-painting-handyman-saskatoon",
+        "label": "Interior painting"
+      },
+      {
+        "href": "/ceiling-drywall-water-damage-repair-saskatoon",
+        "label": "Ceiling repair"
+      }
+    ]
+  },
+  {
+    "heading": "Seasonal and outdoor maintenance",
+    "links": [
+      {
+        "href": "/snow-removal-saskatoon",
+        "label": "Snow removal"
+      },
+      {
+        "href": "/deck-repair-saskatoon",
+        "label": "Deck repair"
+      },
+      {
+        "href": "/professional-deck-staining-saskatoon",
+        "label": "Deck staining"
+      },
+      {
+        "href": "/fence-repair-and-gate-fix-saskatoon",
+        "label": "Fence and gate repairs"
+      },
+      {
+        "href": "/fence-post-replacement-saskatoon",
+        "label": "Fence posts"
+      },
+      {
+        "href": "/property-maintenance-saskatoon",
+        "label": "Rental and property maintenance"
+      },
+      {
+        "href": "/house-cleaning-saskatoon",
+        "label": "House cleaning"
+      }
+    ]
+  },
+  {
+    "heading": "Bathroom, fixtures and smart doorbells",
+    "links": [
+      {
+        "href": "/caulking-repair-bathtub-shower-saskatoon",
+        "label": "Bathtub and shower caulking"
+      },
+      {
+        "href": "/faucet-repair-and-installation-saskatoon",
+        "label": "Faucet repair"
+      },
+      {
+        "href": "/leaky-toilet-repair-service-saskatoon",
+        "label": "Leaky toilet repair"
+      },
+      {
+        "href": "/minor-plumbing-handyman-saskatoon",
+        "label": "Minor plumbing help"
+      },
+      {
+        "href": "/smart-doorbell-installation-saskatoon",
+        "label": "Smart doorbell installation"
+      },
+      {
+        "href": "/ring-doorbell-installation-saskatoon",
+        "label": "Ring doorbell installation"
+      },
+      {
+        "href": "/diy-vs-professional-doorbell-installation-saskatoon",
+        "label": "DIY or professional doorbell installation"
+      }
+    ]
+  }
+]}
       relatedLinks={[
         {href:"/snow-removal-saskatoon",label:"Snow removal in Saskatoon"},
         {href:"/furniture-assembly-saskatoon",label:"Furniture assembly in Saskatoon"},
