@@ -1,4 +1,4 @@
-import {AdminSmsInbox} from "@/components/AdminSmsInbox";
+import {AdminSmsSummary} from "@/components/AdminSmsInbox";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -387,7 +387,6 @@ export default function AdminPanel() {
   return (
     <AppLayout title="Admin Panel">
       <div className="space-y-8">
-        <AdminSmsInbox/>
         <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
           {[
             {
@@ -450,6 +449,7 @@ export default function AdminPanel() {
           ))}
         </div>
 
+        <AdminSmsSummary/>
         <section className="bg-white rounded-xl border border-border/60 p-5"><h2 className="font-semibold">Expired checkout exceptions</h2>{bookingExceptions.isError?<p className="text-sm text-destructive">Checkout queue unavailable.</p>:bookingExceptions.data?.length?bookingExceptions.data.map(x=><p key={x.jobId} className="mt-2 text-sm"><a className="text-primary underline" href={"/jobs/"+x.jobId}>Job #{x.jobId}</a> · {x.checkoutStartedAt?"Checkout needs reconciliation":"Hold cleanup overdue"}</p>):<p className="text-sm text-muted-foreground">No expired checkout exceptions to display.</p>}</section>
         <section className="bg-white rounded-xl border border-border/60 p-5"><h2 className="font-semibold">Refund settlements</h2>{refundQueue.isError?<p className="text-sm text-destructive">Refund queue unavailable.</p>:refundQueue.data?.length?refundQueue.data.map(c=><div key={c.jobId} className="mt-2 text-sm"><a href={"/jobs/"+c.jobId} className="text-primary underline">Job #{c.jobId}</a> · ${c.amount} CAD · {c.status.replaceAll("_"," ")}</div>):<p className="text-sm text-muted-foreground">No pending refund exceptions to display.</p>}</section>
         <section className="bg-white rounded-xl border border-border/60 p-5"><h2 className="font-semibold">Quote risk review</h2><p className="text-sm text-muted-foreground">Unusually high quotes or quotes far above a stated budget. These are review signals, not proof of fraud.</p>{riskQueue.isError?<p className="text-sm text-destructive">Risk queue unavailable.</p>:riskQueue.data?.map(x=><p key={x.bidId} className="text-sm mt-2">Job #{x.jobId} · Quote #{x.bidId} · ${x.amount} CAD</p>)}</section>

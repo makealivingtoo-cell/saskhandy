@@ -49,6 +49,27 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
    await expect(caller(5,"admin").smsAdmin.reply({id:rows[0].id,body:"Thanks",confirmPermission:true})).rejects.toThrow();
   }finally{vi.stubEnv("SASKHANDY_SMS_UPGRADE","0");}
  });
+ it("groups SMS by phone, keeps unread counts and scopes read updates to shown messages",async()=>{
+  const db=await getDb(),phone="+13065550197",other="+13065550196";
+  vi.stubEnv("SASKHANDY_SMS_UPGRADE","1");
+  try{
+   await receiveSms({From:phone,MessageSid:"SM"+"d".repeat(32),Body:"First"});
+   await receiveSms({From:phone,MessageSid:"SM"+"e".repeat(32),Body:"Second"});
+   await receiveSms({From:other,MessageSid:"SM"+"f".repeat(32),Body:"Other"});
+   const id=await beginSms(phone,"admin reply","Reply");await updateSmsStatus(id,"SM"+"1".repeat(32),"failed","30000");
+   const admin=caller(5,"admin").smsAdmin;
+   const groups=await admin.conversations({filter:"unread",search:"5550197",page:0});
+   expect(groups.rows).toHaveLength(1);expect(groups.rows[0].unread).toBe(2);expect(groups.rows[0].failed).toBe(1);
+   const history=await admin.thread({phone,page:0});expect(history.rows).toHaveLength(3);expect(history.replyId).toBeTruthy();
+   const first=history.rows.find(r=>r.body==="First")!,otherRow=(await admin.thread({phone:other,page:0})).rows[0];
+   await admin.readShown({phone,ids:[first.id,otherRow.id]});
+   expect((await admin.conversations({filter:"unread",search:"5550197",page:0})).rows[0].unread).toBe(1);
+   expect((await admin.thread({phone:other,page:0})).rows[0].readAt).toBeNull();
+   expect((await admin.conversations({filter:"failed",search:"5550197",page:0})).rows).toHaveLength(1);
+   await expect(caller(3).smsAdmin.thread({phone,page:0})).rejects.toThrow();
+   await expect(caller(3).smsAdmin.summary()).rejects.toThrow();
+  }finally{vi.stubEnv("SASKHANDY_SMS_UPGRADE","0");}
+ });
  it("serializes chat cooldown and does not regress delivered status",async()=>{
   const db=await getDb(),phone="+13065550198",now=new Date();
   const claims=await Promise.all([claimChatSms(phone,now),claimChatSms(phone,now)]);

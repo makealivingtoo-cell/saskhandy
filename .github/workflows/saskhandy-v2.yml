@@ -1,7 +1,7 @@
 name: SaskHandy 2.0 release checks
 on:
   push:
-    branches: [saskhandy-2.0, seo-growth-phase-1, feat/communications-sms]
+    branches: [saskhandy-2.0, seo-growth-phase-1, feat/communications-sms, feat/admin-sms-workspace]
   workflow_dispatch:
 permissions:
   contents: read

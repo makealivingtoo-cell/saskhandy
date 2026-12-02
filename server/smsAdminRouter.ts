@@ -1,14 +1,67 @@
 import {z} from "zod";
 import {TRPCError} from "@trpc/server";
-import {and,desc,eq,isNull,sql,or} from "drizzle-orm";
+import {and,desc,eq,isNull,sql,or,inArray,like} from "drizzle-orm";
 import {router,adminProcedure} from "./_core/trpc";
 import {getDb} from "./db";
-import {smsMessages,communicationEvents} from "../drizzle/schema";
+import {smsMessages,communicationEvents,users} from "../drizzle/schema";
 import {smsUpgradeEnabled,matchingSmsAccounts,isSmsSuppressed} from "./smsLedger";
 import {sendTransactionalSms} from "./sms";
+const unreadCondition=and(eq(smsMessages.direction,"inbound"),isNull(smsMessages.readAt))!;
+const failedCondition=and(eq(smsMessages.direction,"outbound"),inArray(smsMessages.status,["failed","undelivered","canceled"]))!;
+const exceptionCondition=or(eq(communicationEvents.status,"failed"),eq(communicationEvents.status,"claimed"))!;
+const phoneInput=z.string().regex(/^\+\d{10,15}$/);
+const pageInput=z.number().int().min(0).max(100000).default(0);
+async function summaryCounts(){
+ const db=await getDb();
+ const [[unread],[failed],[exceptions]]=await Promise.all([
+  db.select({n:sql<number>`count(*)`}).from(smsMessages).where(unreadCondition),
+  db.select({n:sql<number>`count(*)`}).from(smsMessages).where(failedCondition),
+  db.select({n:sql<number>`count(*)`}).from(communicationEvents).where(exceptionCondition),
+ ]);
+ return {unread:Number(unread?.n||0),failed:Number(failed?.n||0),exceptions:Number(exceptions?.n||0)};
+}
 function requireEnabled(){if(!smsUpgradeEnabled())throw new TRPCError({code:"PRECONDITION_FAILED",message:"SMS inbox is disabled."});}
 export const smsAdminRouter=router({
  enabled:adminProcedure.query(()=>smsUpgradeEnabled()),
+ summary:adminProcedure.query(async()=>{requireEnabled();return summaryCounts();}),
+ conversations:adminProcedure.input(z.object({filter:z.enum(["all","unread","failed"]).default("all"),search:z.string().trim().max(30).default(""),page:pageInput})).query(async({input})=>{
+  requireEnabled();const db=await getDb(),size=25;
+  const digits=input.search.replace(/\D/g,"");
+  if(input.search&&!digits)return {rows:[],hasMore:false};
+  const unread=sql<number>`sum(case when ${unreadCondition} then 1 else 0 end)`;
+  const failed=sql<number>`sum(case when ${failedCondition} then 1 else 0 end)`;
+  const latest=sql<Date>`max(${smsMessages.createdAt})`;
+  const grouped=await db.select({phone:smsMessages.phone,lastAt:latest,unread,failed}).from(smsMessages)
+    .where(digits?like(smsMessages.phone,"%"+digits+"%"):undefined)
+    .groupBy(smsMessages.phone).having(input.filter==="unread"?sql`${unread}>0`:input.filter==="failed"?sql`${failed}>0`:undefined)
+    .orderBy(desc(latest),smsMessages.phone).limit(size+1).offset(input.page*size);
+  const rows=await Promise.all(grouped.slice(0,size).map(async g=>{
+   const [last]=await db.select({body:smsMessages.body,direction:smsMessages.direction,status:smsMessages.status,label:smsMessages.label,name:users.name}).from(smsMessages).leftJoin(users,eq(smsMessages.userId,users.id)).where(eq(smsMessages.phone,g.phone)).orderBy(desc(smsMessages.createdAt),desc(smsMessages.id)).limit(1);
+   return {...g,unread:Number(g.unread),failed:Number(g.failed),preview:last?.body.slice(0,150)||"",direction:last?.direction,status:last?.status,name:last?.name||null};
+  }));
+  return {rows,hasMore:grouped.length>size};
+ }),
+ thread:adminProcedure.input(z.object({phone:phoneInput,page:pageInput})).query(async({input})=>{
+  requireEnabled();const db=await getDb(),size=40;
+  const [rows,anchors,accounts,suppressed]=await Promise.all([
+   db.select().from(smsMessages).where(eq(smsMessages.phone,input.phone)).orderBy(desc(smsMessages.createdAt),desc(smsMessages.id)).limit(size+1).offset(input.page*size),
+   db.select({id:smsMessages.id,label:smsMessages.label}).from(smsMessages).where(and(eq(smsMessages.phone,input.phone),eq(smsMessages.direction,"inbound"))).orderBy(desc(smsMessages.createdAt),desc(smsMessages.id)).limit(1),
+   matchingSmsAccounts(input.phone),isSmsSuppressed(input.phone)
+  ]);
+  const anchor=anchors[0];
+  const blocked=suppressed||anchor?.label==="opt-out"?"This number has opted out.":accounts.length>1?"Multiple accounts use this number.":accounts.some(a=>!a.smsConsent||a.smsOptedOutAt)?"Account SMS consent is missing.":!anchor?"No incoming customer message to reply to.":null;
+  return {rows:rows.slice(0,size),hasMore:rows.length>size,account:accounts.length===1?{id:accounts[0].id,name:accounts[0].name}:null,ambiguous:accounts.length>1,replyId:blocked?null:anchor?.id??null,blocked};
+ }),
+ readShown:adminProcedure.input(z.object({phone:phoneInput,ids:z.array(z.string().uuid()).min(1).max(40)})).mutation(async({input})=>{
+  requireEnabled();const db=await getDb();
+  await db.update(smsMessages).set({readAt:new Date()}).where(and(eq(smsMessages.phone,input.phone),inArray(smsMessages.id,input.ids),unreadCondition));
+  return {success:true};
+ }),
+ exceptions:adminProcedure.input(z.object({page:pageInput})).query(async({input})=>{
+  requireEnabled();const db=await getDb(),size=30;
+  const rows=await db.select().from(communicationEvents).where(exceptionCondition).orderBy(desc(communicationEvents.createdAt),communicationEvents.eventKey).limit(size+1).offset(input.page*size);
+  return {rows:rows.slice(0,size),hasMore:rows.length>size};
+ }),
  list:adminProcedure.query(async()=>{
   requireEnabled();const db=await getDb();
   const rows=await db.select().from(smsMessages).orderBy(desc(smsMessages.createdAt)).limit(100);
