@@ -1,3 +1,6 @@
+import {smsUpgradeEnabled,claimCommunication,finishCommunication,releaseCommunication} from "./smsLedger";
+import {confirmJobPosted} from "./communicationFollowups";
+import {smsAdminRouter} from "./smsAdminRouter";
 import {serviceWorkflowsRouter,acceptMarketplaceQuote} from "./serviceWorkflows";
 import { refundRouter,finalizeSecuredJob,openJobDispute } from "./refundRouter";
 import { ensureDirectRequest,localPriceGuidance } from "./directRequests";
@@ -1290,6 +1293,7 @@ const jobsRouter = router({
         expiresAt,
       }, queueMatching);
 
+      if(ctx.user.role!=="admin")void confirmJobPosted(jobId,ctx.user.id);
       if (queueMatching) return { jobId };
 
       const timingLabel = formatJobTiming(
@@ -2024,17 +2028,31 @@ const quotesRouter = router({
         "https://saskhandy.com"
       ).replace(/\/$/, "");
       const quoteUrl = `${appUrl}/quote/${quote.publicToken}`;
-      await sendTransactionalSms({
+      const sendKey="quick-quote-send:"+quote.id;
+      const trackedSend=smsUpgradeEnabled();
+      if(trackedSend&&!await claimCommunication(sendKey))throw new TRPCError({code:"CONFLICT",message:"This quote already has a send attempt. Check the SMS ledger before sending again."});
+      try {
+      const sent = await sendTransactionalSms({
+        interactive:true,
         label: "quote link",
         user: { phoneNumber: quote.homeownerPhone, smsConsent: true },
         body: `SaskHandy: ${ctx.user.name ?? "Your handyman"} sent you a quote for "${quote.title}". Review it here: ${quoteUrl}`,
       });
+      if(sent===false){
+        if(trackedSend)await releaseCommunication(sendKey);
+        throw new TRPCError({code:"PRECONDITION_FAILED",message:"SMS could not be submitted. The quote remains a draft."});
+      }
       await updateQuoteStatus(quote.id, "sent");
       if (quote.referralJobId) {
         await updateReferralJobStatus(quote.referralJobId, "quote_sent");
       }
 
+      if(trackedSend)await finishCommunication(sendKey,"done");
       return { success: true, quoteUrl };
+      } catch(error){
+        if(trackedSend)await finishCommunication(sendKey,"failed").catch(()=>{});
+        throw error;
+      }
     }),
 
   getPublic: publicProcedure
@@ -4116,6 +4134,7 @@ const supportRouter = router({
 });
 
 export const appRouter = router({
+  smsAdmin: smsAdminRouter,
   system: systemRouter,
   auth: authRouter,
   handymanProfiles: handymanProfilesRouter,

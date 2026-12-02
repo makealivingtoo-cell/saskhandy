@@ -1,3 +1,5 @@
+import {checkCommunicationFollowups,sendScheduledJobSms} from "../communicationFollowups";
+import {installSmsWebhooks} from "../smsWebhooks";
 import { installStagingPreview } from "./stagingPreview";
 import { reconcilePayment } from "../paymentReconciliation";
 import { sdk } from "./sdk";
@@ -223,6 +225,7 @@ async function checkOpenJobBidReminders(now: Date) {
       );
     }
 
+    if(reminderNumber===2)await sendScheduledJobSms(job.id,"bid");
     await markBidReminderSent(job.id, reminderNumber);
 
     console.log(
@@ -512,6 +515,7 @@ async function checkPaymentReminders(now: Date) {
       );
     }
 
+    await sendScheduledJobSms(job.id,"payment");
     await markPaymentReminderSent(job.id);
 
     console.log(
@@ -544,6 +548,7 @@ async function checkJobReminders() {
     await checkAppointmentReminders(now);
     await checkHomeMaintenance(now);
     await checkRecurringRequests(now);
+    try{await checkCommunicationFollowups(now);}catch{console.error("[Communications] Follow-up sweep failed");}
   } catch (err: any) {
     console.error("[Reminder] Check failed:", err?.message ?? err);
   } finally {
@@ -627,6 +632,7 @@ async function startServer() {
     }
   );
 
+  installSmsWebhooks(app);
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
