@@ -182,7 +182,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
                   <div
                     className={cn(
                       "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer",
-                      location === "/admin"
+                      (location === "/admin" || location === "/admin/sms")
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                     )}

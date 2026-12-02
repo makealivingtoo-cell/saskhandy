@@ -102,6 +102,7 @@ import HandymanEarnings from "./pages/handyman/Earnings";
 // Shared
 import PublicProfile from "./pages/PublicProfile";
 import AdminPanel from "./pages/AdminPanel";
+import AdminSmsPage from "./pages/AdminSms";
 
 // Handles old links followed inside the React application.
 // Server-side 301 redirects handle direct requests separately.
@@ -275,6 +276,7 @@ function Router() {
 
       <Route path="/profile/:userId" component={PublicProfile} />
       <Route path="/admin" component={AdminPanel} />
+      <Route path="/admin/sms" component={AdminSmsPage} />
       <Route path="/admin/support" component={AdminSupportPage} />
 
       <Route path="/404" component={NotFound} />

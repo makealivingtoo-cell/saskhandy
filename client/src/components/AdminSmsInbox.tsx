@@ -1,25 +1,74 @@
 import {useState} from "react";
+import {Link} from "wouter";
+import {MessageSquare,ArrowRight,RefreshCw,Search,ArrowLeft} from "lucide-react";
 import {trpc} from "@/lib/trpc";
 import {Button} from "@/components/ui/button";
 import {Textarea} from "@/components/ui/textarea";
 import {toast} from "sonner";
-export function AdminSmsInbox(){
- const enabled=trpc.smsAdmin.enabled.useQuery();
- const list=trpc.smsAdmin.list.useQuery(undefined,{enabled:enabled.data===true,refetchInterval:30000});
- const [selected,setSelected]=useState<string|null>(null),[body,setBody]=useState(""),[permission,setPermission]=useState(false);
- const read=trpc.smsAdmin.read.useMutation({onSuccess:()=>{void list.refetch();}});
- const reply=trpc.smsAdmin.reply.useMutation({onSuccess:()=>{setBody("");setPermission(false);toast.success("SMS accepted by provider.");void list.refetch();},onError:()=>toast.error("SMS was not confirmed. Check the delivery log before retrying.")});
+type Filter="all"|"unread"|"failed"|"exceptions";
+function when(value:Date|string){return new Date(value).toLocaleString("en-CA",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Regina"});}
+function count(n:number,label:string){return n+" "+label;}
+export function AdminSmsSummary(){
+ const enabled=trpc.smsAdmin.enabled.useQuery(undefined,{retry:false});
+ const summary=trpc.smsAdmin.summary.useQuery(undefined,{enabled:enabled.data===true,refetchInterval:30000,retry:false});
  if(!enabled.data)return null;
- const row=list.data?.rows.find(r=>r.id===selected);
- return <section className="bg-white rounded-xl border border-border/60 p-5 space-y-3">
- <div className="flex items-center justify-between"><h2 className="font-semibold">SMS inbox · {list.data?.unread??0} unread</h2><Button variant="outline" onClick={()=>void list.refetch()}>Refresh</Button></div>
- <p className="text-sm text-muted-foreground">Latest 100 messages. Delivery status is not a read receipt. Reply only to customer service requests with permission.</p>
- {list.isError?<p className="text-destructive">SMS ledger unavailable.</p>:null}
- {list.data?.exceptions.length?<details><summary className="text-sm font-medium text-amber-800">Communication exceptions ({list.data.exceptions.length})</summary>{list.data.exceptions.map(e=><p key={e.eventKey} className="text-sm">{e.eventKey} · {e.status} · {new Date(e.createdAt).toLocaleString()}</p>)}<p className="text-xs text-muted-foreground">Check provider logs before retrying uncertain submissions.</p></details>:null}
- <div className="max-h-96 overflow-y-auto space-y-2">{list.data?.rows.map(r=><button type="button" key={r.id} className="block w-full text-left border rounded-lg p-3 text-sm" onClick={()=>{setSelected(r.id);setBody("");setPermission(false);if(r.direction==="inbound"&&!r.readAt)read.mutate({id:r.id});}}>
- <span className="font-semibold">{r.direction==="inbound"&&!r.readAt?"● ":""}{r.phone} · {r.direction} · {r.status}{r.errorCode?" ("+r.errorCode+")":""}</span>
- <span className="block text-muted-foreground">{r.label} · {new Date(r.createdAt).toLocaleString()} · {r.userId?"Account #"+r.userId:"Unmatched account"}</span>
- <span className="block whitespace-pre-wrap break-words">{r.body}</span></button>)}</div>
- {row?.direction==="inbound"&&row.label!=="opt-out"?<div className="space-y-2"><h3 className="font-medium">Reply to {row.phone}</h3><Textarea value={body} maxLength={480} onChange={e=>setBody(e.target.value)} placeholder="Customer service reply"/><label className="flex gap-2 text-sm"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)}/>I have permission to reply to this customer request.</label><Button disabled={!body.trim()||!permission||reply.isPending} onClick={()=>reply.mutate({id:row.id,body,confirmPermission:true})}>Send SMS</Button></div>:null}
+ return <section className="bg-white rounded-xl border border-border/60 px-4 py-3 flex flex-wrap items-center gap-3">
+  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"><MessageSquare className="w-5 h-5"/></div>
+  <div className="flex-1 min-w-0"><h2 className="text-sm font-semibold">SMS communications</h2>
+  <p className="text-xs text-muted-foreground">{summary.isError?"SMS summary unavailable":summary.data?[count(summary.data.unread,"unread"),count(summary.data.failed,"failed deliveries"),count(summary.data.exceptions,"workflow exceptions")].join(" · "):"Loading message counts…"}</p></div>
+  <Button asChild variant="outline" size="sm"><Link href="/admin/sms">Open SMS inbox <ArrowRight className="w-4 h-4 ml-1"/></Link></Button>
  </section>;
+}
+function Pager({page,more,onChange}:{page:number;more:boolean;onChange:(n:number)=>void}){
+ return <div className="flex items-center justify-between gap-2 py-2"><Button size="sm" variant="outline" disabled={page===0} onClick={()=>onChange(page-1)}>Previous</Button><span className="text-xs text-muted-foreground">Page {page+1}</span><Button size="sm" variant="outline" disabled={!more} onClick={()=>onChange(page+1)}>Next</Button></div>;
+}
+export function AdminSmsInbox(){
+ const utils=trpc.useUtils();
+ const enabled=trpc.smsAdmin.enabled.useQuery(undefined,{retry:false});
+ const active=enabled.data===true;
+ const summary=trpc.smsAdmin.summary.useQuery(undefined,{enabled:active,refetchInterval:30000,retry:false});
+ const [filter,setFilter]=useState<Filter>("all"),[search,setSearch]=useState(""),[appliedSearch,setAppliedSearch]=useState(""),[page,setPage]=useState(0);
+ const [selected,setSelected]=useState<string|null>(null),[threadPage,setThreadPage]=useState(0),[body,setBody]=useState(""),[permission,setPermission]=useState(false);
+ const [showThread,setShowThread]=useState(false);
+ const conversations=trpc.smsAdmin.conversations.useQuery({filter:filter==="exceptions"?"all":filter,search:appliedSearch,page},{enabled:active&&filter!=="exceptions",refetchInterval:30000,retry:false});
+ const thread=trpc.smsAdmin.thread.useQuery({phone:selected??"+10000000000",page:threadPage},{enabled:active&&!!selected&&filter!=="exceptions",refetchInterval:15000,retry:false});
+ const exceptions=trpc.smsAdmin.exceptions.useQuery({page},{enabled:active&&filter==="exceptions",refetchInterval:30000,retry:false});
+ const refresh=()=>{void utils.smsAdmin.summary.invalidate();void utils.smsAdmin.conversations.invalidate();void utils.smsAdmin.thread.invalidate();void utils.smsAdmin.exceptions.invalidate();};
+ const read=trpc.smsAdmin.readShown.useMutation({onSuccess:refresh,onError:()=>toast.error("Could not mark messages as read.")});
+ const reply=trpc.smsAdmin.reply.useMutation({onSuccess:()=>{setBody("");setPermission(false);setThreadPage(0);toast.success("SMS accepted by provider.");refresh();},onError:()=>toast.error("SMS was not confirmed. Check the delivery log before retrying.")});
+ function select(phone:string){if(reply.isPending)return;setSelected(phone);setThreadPage(0);setBody("");setPermission(false);setShowThread(true);}
+ function changeFilter(next:Filter){setFilter(next);setPage(0);setShowThread(false);setAppliedSearch("");setSearch("");}
+ if(enabled.isLoading)return <p className="text-sm text-muted-foreground">Loading SMS workspace…</p>;
+ if(!active)return <p className="text-sm text-muted-foreground">{enabled.isError?"SMS workspace unavailable.":"SMS inbox is disabled."}</p>;
+ const unreadIds=thread.data?.rows.filter(r=>r.direction==="inbound"&&!r.readAt).map(r=>r.id)??[];
+ const replyId=thread.data?.replyId;
+ return <div className="space-y-4">
+  <div className="flex flex-wrap items-center justify-between gap-2"><Button asChild variant="outline" size="sm"><Link href="/admin"><ArrowLeft className="w-4 h-4 mr-1"/>Admin overview</Link></Button><Button variant="outline" size="sm" onClick={refresh}><RefreshCw className="w-4 h-4 mr-1"/>Refresh</Button></div>
+  <div className="flex flex-wrap gap-2" aria-label="SMS filters">{([{key:"all",label:"All conversations"},{key:"unread",label:"Unread",n:summary.data?.unread},{key:"failed",label:"Failed deliveries",n:summary.data?.failed},{key:"exceptions",label:"Workflow exceptions",n:summary.data?.exceptions}] as {key:Filter;label:string;n?:number}[]).map(t=><Button key={t.key} size="sm" variant={filter===t.key?"default":"outline"} aria-pressed={filter===t.key} onClick={()=>changeFilter(t.key)}>{t.label}{t.n!==undefined?" ("+t.n+")":""}</Button>)}</div>
+  {filter==="exceptions"?<section className="bg-white border rounded-xl p-4 space-y-3"><h2 className="font-semibold">Workflow exceptions</h2><p className="text-sm text-muted-foreground">Failed and unresolved attempts. Check provider logs before retrying.</p>{exceptions.isError?<p className="text-destructive text-sm">Exceptions could not be loaded.</p>:exceptions.isLoading?<p className="text-sm">Loading…</p>:exceptions.data?.rows.length?exceptions.data.rows.map(e=><div className="border-b py-2 text-sm break-words" key={e.eventKey}>{e.eventKey} · {e.status} · {when(e.createdAt)}</div>):<p className="text-sm text-muted-foreground">No exceptions.</p>}<Pager page={page} more={!!exceptions.data?.hasMore} onChange={setPage}/></section>:
+  <div className="grid lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)] gap-4 items-start">
+   <section className={(showThread?"hidden lg:block ":"")+"bg-white border rounded-xl p-3 space-y-3 min-w-0"}>
+    <form className="flex gap-2" onSubmit={e=>{e.preventDefault();setAppliedSearch(search);setPage(0);}}><input aria-label="Search phone number" placeholder="Search phone number" value={search} onChange={e=>setSearch(e.target.value)} maxLength={30} className="min-w-0 flex-1 rounded-md border px-2 py-1 text-sm"/><Button size="sm" variant="outline" type="submit" aria-label="Search"><Search className="w-4 h-4"/></Button></form>
+    {conversations.isError?<p className="text-sm text-destructive">Conversations could not be loaded.</p>:conversations.isLoading?<p className="text-sm">Loading conversations…</p>:!conversations.data?.rows.length?<p className="text-sm text-muted-foreground py-5">No matching conversations.</p>:null}
+    <div className="space-y-1 max-h-[65vh] overflow-y-auto">{conversations.data?.rows.map(c=><button type="button" key={c.phone} disabled={reply.isPending} onClick={()=>select(c.phone)} aria-pressed={selected===c.phone} className={"w-full text-left rounded-lg border p-3 space-y-1 text-sm "+(selected===c.phone?"bg-primary/5 border-primary/40":"border-transparent hover:bg-muted/50")}>
+     <div className="flex items-start justify-between gap-2"><span className="font-semibold break-words min-w-0">{c.name||c.phone}</span>{c.unread>0&&<span className="shrink-0 rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5">{c.unread} new</span>}</div>
+     {c.name&&<div className="text-xs text-muted-foreground">{c.phone}</div>}
+     <p className="truncate text-muted-foreground">{c.direction==="outbound"?"You: ":""}{c.preview||"Message"}</p>
+     <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground"><span>{when(c.lastAt)}</span>{c.failed>0&&<span className="text-destructive">{c.failed} failed</span>}</div></button>)}</div>
+    <Pager page={page} more={!!conversations.data?.hasMore} onChange={setPage}/>
+   </section>
+   <section className={(!showThread?"hidden lg:block ":"")+"bg-white border rounded-xl min-w-0"}>
+    {!selected?<div className="text-center py-20 text-sm text-muted-foreground"><MessageSquare className="w-8 h-8 mx-auto mb-3"/>Select a conversation to view messages.</div>:<>
+     <div className="border-b p-4 flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><Button variant="ghost" size="sm" className="lg:hidden mb-1" onClick={()=>setShowThread(false)}><ArrowLeft className="w-4 h-4 mr-1"/>Conversations</Button><h2 className="font-semibold break-words">{thread.data?.account?.name||selected}</h2><p className="text-xs text-muted-foreground break-words">{selected} · {thread.data?.account?"Account #"+thread.data.account.id:thread.data?.ambiguous?"Multiple matching accounts":"Unmatched account"}</p></div><Button size="sm" variant="outline" disabled={!unreadIds.length||read.isPending} onClick={()=>read.mutate({phone:selected,ids:unreadIds})}>Mark shown as read</Button></div>
+     <div className="p-4 bg-muted/20 space-y-3 min-h-40 max-h-[55vh] overflow-y-auto">
+      {thread.isError?<p className="text-sm text-destructive">Message history unavailable.</p>:thread.isLoading?<p className="text-sm text-muted-foreground">Loading messages…</p>:null}
+      {[...(thread.data?.rows??[])].reverse().map(r=><div key={r.id} className={"flex "+(r.direction==="outbound"?"justify-end":"justify-start")}><div className={"max-w-[90%] sm:max-w-[78%] rounded-xl px-3 py-2 text-sm border "+(r.direction==="outbound"?"bg-primary/10 border-primary/15":"bg-white border-border/70")}><p className="whitespace-pre-wrap break-words">{r.body}</p><div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground"><span>{when(r.createdAt)}</span><span className={["failed","undelivered","canceled"].includes(r.status)?"text-destructive":""}>{r.status}{r.errorCode?" ("+r.errorCode+")":""}</span>{r.direction==="inbound"&&!r.readAt&&<span className="font-medium text-primary">Unread</span>}<span>{r.label}</span></div></div></div>)}
+     </div>
+     <div className="px-4 border-t"><Pager page={threadPage} more={!!thread.data?.hasMore} onChange={setThreadPage}/></div>
+     <div className="border-t p-4 space-y-2">{thread.data?.blocked?<p className="text-sm text-muted-foreground">{thread.data.blocked}</p>:replyId?<><Textarea aria-label="Customer service reply" value={body} maxLength={480} onChange={e=>setBody(e.target.value)} placeholder="Write a customer service reply…" disabled={reply.isPending}/><div className="flex items-start justify-between gap-2"><label className="flex items-start gap-2 text-xs text-muted-foreground"><input className="mt-0.5" type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} disabled={reply.isPending}/>I have permission to reply to this customer request.</label><span className="text-xs text-muted-foreground">{body.length}/480</span></div><div className="flex justify-end"><Button disabled={!body.trim()||!permission||reply.isPending} onClick={()=>reply.mutate({id:replyId,body,confirmPermission:true})}>{reply.isPending?"Sending…":"Send SMS"}</Button></div></>:null}</div>
+    </>}
+   </section>
+  </div>}
+  <p className="text-xs text-muted-foreground">Saskatchewan time. Delivery status is not a read receipt. SMS history begins with the communications upgrade; older Twilio records were not imported.</p>
+ </div>;
 }

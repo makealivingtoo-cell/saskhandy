@@ -49,6 +49,7 @@ const applicationRoutes = new Set([
   "/handyman/messages",
   "/admin",
   "/admin/support",
+  "/admin/sms",
 ]);
 
 // These patterns recognize app routes, not database record existence.
