@@ -1,7 +1,7 @@
 name: SaskHandy 2.0 release checks
 on:
   push:
-    branches: [saskhandy-2.0, seo-growth-phase-1]
+    branches: [saskhandy-2.0, seo-growth-phase-1, feat/communications-sms]
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,6 +60,8 @@ jobs:
       - run: pnpm db:v2-refunds
       - run: pnpm db:v2-service-workflows
       - run: pnpm db:v2-service-workflows
+      - run: pnpm db:communications
+      - run: pnpm db:communications
       - run: pnpm exec tsx scripts/testing/verify-referral-migration.mts
       - run: pnpm test
       - name: Real MySQL integration checks (isolated database)

@@ -1,3 +1,5 @@
+import {receiveSms,beginSms,updateSmsStatus,isSmsSuppressed,claimChatSms} from "./smsLedger";
+import {smsMessages} from "../drizzle/schema";
 import {describe,it,expect,beforeAll,afterAll,vi} from "vitest";
 import {eq,and} from "drizzle-orm";
 import {getDb,closeDb,createJob,getJobById} from "./db";
@@ -28,6 +30,36 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
   await db.insert(handymanProfiles).values([{userId:2,bio:"Experienced carpenter providing home installation services.",categories:'["Carpentry"]',serviceArea:"Saskatoon",identityVerificationStatus:"approved",profileImageUrl:"https://example.invalid/p.png"},{userId:4,bio:"Experienced carpenter providing home installation services.",categories:'["Carpentry"]',serviceArea:"Regina",identityVerificationStatus:"approved",profileImageUrl:"https://example.invalid/p.png"}]);
  });
  afterAll(async()=>{vi.unstubAllEnvs();await closeDb();});
+ it("stores one inbound reply, synchronizes STOP, and rejects non-admin inbox access",async()=>{
+  const db=await getDb(),phone="+13065550199";
+  await db.update(users).set({phoneNumber:"(306) 555-0199",smsConsent:true}).where(eq(users.id,3));
+  vi.stubEnv("SASKHANDY_SMS_UPGRADE","1");
+  try{
+   const inbound={From:phone,MessageSid:"SM"+"a".repeat(32),Body:"Thanks"};
+   await receiveSms(inbound);await receiveSms(inbound);
+   let rows=await db.select().from(smsMessages).where(eq(smsMessages.phone,phone));
+   expect(rows).toHaveLength(1);expect(rows[0].userId).toBe(3);
+   await expect(caller(3).smsAdmin.list()).rejects.toThrow();
+   const list=await caller(5,"admin").smsAdmin.list();
+   expect(list.rows.some(r=>r.providerSid===inbound.MessageSid)).toBe(true);
+   await caller(5,"admin").smsAdmin.read({id:rows[0].id});
+   await receiveSms({From:phone,MessageSid:"SM"+"b".repeat(32),Body:"STOP"});
+   const [u]=await db.select().from(users).where(eq(users.id,3));
+   expect(u.smsConsent).toBe(false);expect(u.smsOptedOutAt).not.toBeNull();expect(await isSmsSuppressed(phone)).toBe(true);
+   await expect(caller(5,"admin").smsAdmin.reply({id:rows[0].id,body:"Thanks",confirmPermission:true})).rejects.toThrow();
+  }finally{vi.stubEnv("SASKHANDY_SMS_UPGRADE","0");}
+ });
+ it("serializes chat cooldown and does not regress delivered status",async()=>{
+  const db=await getDb(),phone="+13065550198",now=new Date();
+  const claims=await Promise.all([claimChatSms(phone,now),claimChatSms(phone,now)]);
+  expect(claims.filter(Boolean)).toHaveLength(1);
+  const id=await beginSms(phone,"quote link","SaskHandy: https://saskhandy.com/quote/private-token");
+  const sid="SM"+"c".repeat(32);
+  await updateSmsStatus(id,sid,"delivered");
+  await updateSmsStatus(id,sid,"sent");
+  const [row]=await db.select().from(smsMessages).where(eq(smsMessages.id,id));
+  expect(row.status).toBe("delivered");expect(row.body).not.toContain("private-token");
+ });
  it("queues matching, respects eligibility, retries a failed email and never duplicates the in-app invitation",async()=>{
   const db=await getDb(),id=await createJob(jobData,true);
   vi.mocked(sendNewJobPostedEmail).mockRejectedValueOnce(new Error("CI simulated mail outage"));

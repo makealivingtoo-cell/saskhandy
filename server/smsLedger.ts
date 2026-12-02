@@ -82,3 +82,7 @@ export async function claimChatSms(phone:string,now=new Date()){
 export async function finishCommunication(key:string,status:"done"|"skipped"|"failed"){
  const db=await getDb();await db.update(communicationEvents).set({status}).where(eq(communicationEvents.eventKey,key));
 }
+
+export async function releaseCommunication(key:string){
+ const db=await getDb();await db.delete(communicationEvents).where(and(eq(communicationEvents.eventKey,key),eq(communicationEvents.status,"claimed")));
+}
