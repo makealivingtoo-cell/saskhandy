@@ -702,5 +702,11 @@ export const smsSuppressions = mysqlTable("sms_suppressions",{
 });
 export const communicationEvents = mysqlTable("communication_events",{
   eventKey: varchar("eventKey",{length:160}).primaryKey(),
+  status: varchar("status",{length:16}).default("claimed").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const smsCooldowns = mysqlTable("sms_cooldowns",{
+ phone:varchar("phone",{length:16}).primaryKey(),
+ lastAt:timestamp("lastAt"),
 });

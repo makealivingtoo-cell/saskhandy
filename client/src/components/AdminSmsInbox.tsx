@@ -15,6 +15,7 @@ export function AdminSmsInbox(){
  <div className="flex items-center justify-between"><h2 className="font-semibold">SMS inbox · {list.data?.unread??0} unread</h2><Button variant="outline" onClick={()=>void list.refetch()}>Refresh</Button></div>
  <p className="text-sm text-muted-foreground">Latest 100 messages. Delivery status is not a read receipt. Reply only to customer service requests with permission.</p>
  {list.isError?<p className="text-destructive">SMS ledger unavailable.</p>:null}
+ {list.data?.exceptions.length?<details><summary className="text-sm font-medium text-amber-800">Communication exceptions ({list.data.exceptions.length})</summary>{list.data.exceptions.map(e=><p key={e.eventKey} className="text-sm">{e.eventKey} · {e.status} · {new Date(e.createdAt).toLocaleString()}</p>)}<p className="text-xs text-muted-foreground">Check provider logs before retrying uncertain submissions.</p></details>:null}
  <div className="max-h-96 overflow-y-auto space-y-2">{list.data?.rows.map(r=><button type="button" key={r.id} className="block w-full text-left border rounded-lg p-3 text-sm" onClick={()=>{setSelected(r.id);setBody("");setPermission(false);if(r.direction==="inbound"&&!r.readAt)read.mutate({id:r.id});}}>
  <span className="font-semibold">{r.direction==="inbound"&&!r.readAt?"● ":""}{r.phone} · {r.direction} · {r.status}{r.errorCode?" ("+r.errorCode+")":""}</span>
  <span className="block text-muted-foreground">{r.label} · {new Date(r.createdAt).toLocaleString()} · {r.userId?"Account #"+r.userId:"Unmatched account"}</span>

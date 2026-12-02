@@ -1,9 +1,9 @@
 import {z} from "zod";
 import {TRPCError} from "@trpc/server";
-import {and,desc,eq,isNull,sql} from "drizzle-orm";
+import {and,desc,eq,isNull,sql,or} from "drizzle-orm";
 import {router,adminProcedure} from "./_core/trpc";
 import {getDb} from "./db";
-import {smsMessages} from "../drizzle/schema";
+import {smsMessages,communicationEvents} from "../drizzle/schema";
 import {smsUpgradeEnabled,matchingSmsAccounts,isSmsSuppressed} from "./smsLedger";
 import {sendTransactionalSms} from "./sms";
 function requireEnabled(){if(!smsUpgradeEnabled())throw new TRPCError({code:"PRECONDITION_FAILED",message:"SMS inbox is disabled."});}
@@ -13,7 +13,8 @@ export const smsAdminRouter=router({
   requireEnabled();const db=await getDb();
   const rows=await db.select().from(smsMessages).orderBy(desc(smsMessages.createdAt)).limit(100);
   const [count]=await db.select({n:sql<number>`count(*)`}).from(smsMessages).where(and(eq(smsMessages.direction,"inbound"),isNull(smsMessages.readAt)));
-  return {rows,unread:Number(count?.n||0)};
+  const exceptions=await db.select().from(communicationEvents).where(or(eq(communicationEvents.status,"failed"),eq(communicationEvents.status,"claimed"))).orderBy(desc(communicationEvents.createdAt)).limit(50);
+  return {rows,unread:Number(count?.n||0),exceptions};
  }),
  read:adminProcedure.input(z.object({id:z.string().uuid()})).mutation(async({input})=>{
   requireEnabled();const db=await getDb();await db.update(smsMessages).set({readAt:new Date()}).where(and(eq(smsMessages.id,input.id),eq(smsMessages.direction,"inbound")));return {success:true};

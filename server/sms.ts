@@ -1,5 +1,5 @@
 import {normalizePhoneNumber,smsQuietHours} from "../shared/smsPolicy";
-import {smsUpgradeEnabled,smsWebhookBase,isSmsSuppressed,beginSms,updateSmsStatus,suppressSms,recentChatSms} from "./smsLedger";
+import {smsUpgradeEnabled,smsWebhookBase,isSmsSuppressed,beginSms,updateSmsStatus,suppressSms,claimChatSms} from "./smsLedger";
 export {normalizePhoneNumber} from "../shared/smsPolicy";
 const APP_URL =
   process.env.APP_URL ||
@@ -94,7 +94,7 @@ export async function sendTransactionalSms(params: {
 }) {
   if (!canSendSms(params.user)) return false;
   if(smsUpgradeEnabled()&&!params.interactive&&smsQuietHours())return false;
-  if(smsUpgradeEnabled()&&params.label==="new message SMS"&&await recentChatSms(normalizePhoneNumber(params.user!.phoneNumber)!))return false;
+  if(smsUpgradeEnabled()&&params.label==="new message SMS"&&!(await claimChatSms(normalizePhoneNumber(params.user!.phoneNumber)!)))return false;
   return sendSms({
     to: params.user!.phoneNumber!,
     body: params.body,

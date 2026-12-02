@@ -489,7 +489,7 @@ export default function SignUp() {
                   />
                   <span className="text-muted-foreground">
                     I agree to receive important SaskHandy text messages about my account, jobs, bids,
-                    payments, disputes, and support. Message and data rates may apply.
+                    payments, disputes, and support. Message frequency varies. Message and data rates may apply. Reply STOP to opt out.
                   </span>
                 </label>
 

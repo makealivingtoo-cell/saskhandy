@@ -1,7 +1,7 @@
 import {createHmac,randomUUID,timingSafeEqual} from "node:crypto";
 import {and,desc,eq,gte,isNull,or,sql} from "drizzle-orm";
 import {getDb} from "./db";
-import {smsMessages,smsSuppressions,users,communicationEvents} from "../drizzle/schema";
+import {smsMessages,smsSuppressions,users,communicationEvents,smsCooldowns} from "../drizzle/schema";
 import {normalizePhoneNumber,isStopMessage,shouldUpdateSmsStatus} from "../shared/smsPolicy";
 export const smsUpgradeEnabled=()=>process.env.SASKHANDY_SMS_UPGRADE==="1";
 export const smsWebhookBase=()=> (process.env.SASKHANDY_SMS_WEBHOOK_BASE||"").replace(/\/$/,"");
@@ -69,6 +69,16 @@ export async function claimCommunication(key:string){
  const db=await getDb();
  try{await db.insert(communicationEvents).values({eventKey:key});return true;}catch(e:any){if(e?.code==="ER_DUP_ENTRY"||e?.cause?.code==="ER_DUP_ENTRY")return false;throw e;}
 }
-export async function recentChatSms(phone:string){
- const db=await getDb();const [row]=await db.select({id:smsMessages.id}).from(smsMessages).where(and(eq(smsMessages.phone,phone),eq(smsMessages.direction,"outbound"),eq(smsMessages.label,"new message SMS"),gte(smsMessages.createdAt,new Date(Date.now()-30*60000)))).limit(1);return !!row;
+export async function claimChatSms(phone:string,now=new Date()){
+ const db=await getDb();
+ return db.transaction(async tx=>{
+  await tx.insert(smsCooldowns).values({phone}).onDuplicateKeyUpdate({set:{phone}});
+  const [row]=await tx.select().from(smsCooldowns).where(eq(smsCooldowns.phone,phone)).for("update");
+  if(row?.lastAt&&row.lastAt.getTime()>now.getTime()-30*60000)return false;
+  await tx.update(smsCooldowns).set({lastAt:now}).where(eq(smsCooldowns.phone,phone));
+  return true;
+ });
+}
+export async function finishCommunication(key:string,status:"done"|"skipped"|"failed"){
+ const db=await getDb();await db.update(communicationEvents).set({status}).where(eq(communicationEvents.eventKey,key));
 }

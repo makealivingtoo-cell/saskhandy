@@ -585,3 +585,9 @@ export async function sendExpiredJobBidClosedEmail(params: {
   });
 }
 
+
+/** Customer-service notifications only. Destination is restricted to SaskHandy routes. */
+export async function sendCommunicationEmail(params:{to:string;subject:string;body:string;path:string}){
+ if(!/^\/(jobs\/\d+|handyman\/jobs\/\d+|handyman\/dashboard|admin)$/.test(params.path))throw Error("Invalid communication link");
+ await sendActionEmail({to:params.to,subject:params.subject,heading:params.subject,body:params.body,ctaLabel:"Open SaskHandy",ctaUrl:APP_URL.replace(/\/$/,"")+params.path});
+}

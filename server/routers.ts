@@ -1,3 +1,4 @@
+import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
 import {serviceWorkflowsRouter,acceptMarketplaceQuote} from "./serviceWorkflows";
 import { refundRouter,finalizeSecuredJob,openJobDispute } from "./refundRouter";
@@ -1291,6 +1292,7 @@ const jobsRouter = router({
         expiresAt,
       }, queueMatching);
 
+      if(ctx.user.role!=="admin")void confirmJobPosted(jobId,ctx.user.id);
       if (queueMatching) return { jobId };
 
       const timingLabel = formatJobTiming(
