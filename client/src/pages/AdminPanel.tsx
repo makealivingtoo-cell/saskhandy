@@ -1,3 +1,4 @@
+import {AdminSmsInbox} from "@/components/AdminSmsInbox";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -386,6 +387,7 @@ export default function AdminPanel() {
   return (
     <AppLayout title="Admin Panel">
       <div className="space-y-8">
+        <AdminSmsInbox/>
         <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
           {[
             {

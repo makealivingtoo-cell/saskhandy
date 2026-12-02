@@ -1,3 +1,4 @@
+import {installSmsWebhooks} from "../smsWebhooks";
 import { installStagingPreview } from "./stagingPreview";
 import { reconcilePayment } from "../paymentReconciliation";
 import { sdk } from "./sdk";
@@ -627,6 +628,7 @@ async function startServer() {
     }
   );
 
+  installSmsWebhooks(app);
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 

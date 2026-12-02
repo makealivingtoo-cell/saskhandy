@@ -1,3 +1,4 @@
+import {smsAdminRouter} from "./smsAdminRouter";
 import {serviceWorkflowsRouter,acceptMarketplaceQuote} from "./serviceWorkflows";
 import { refundRouter,finalizeSecuredJob,openJobDispute } from "./refundRouter";
 import { ensureDirectRequest,localPriceGuidance } from "./directRequests";
@@ -2024,11 +2025,13 @@ const quotesRouter = router({
         "https://saskhandy.com"
       ).replace(/\/$/, "");
       const quoteUrl = `${appUrl}/quote/${quote.publicToken}`;
-      await sendTransactionalSms({
+      const sent = await sendTransactionalSms({
+        interactive:true,
         label: "quote link",
         user: { phoneNumber: quote.homeownerPhone, smsConsent: true },
         body: `SaskHandy: ${ctx.user.name ?? "Your handyman"} sent you a quote for "${quote.title}". Review it here: ${quoteUrl}`,
       });
+      if(sent===false)throw new TRPCError({code:"PRECONDITION_FAILED",message:"SMS could not be submitted. The quote remains a draft."});
       await updateQuoteStatus(quote.id, "sent");
       if (quote.referralJobId) {
         await updateReferralJobStatus(quote.referralJobId, "quote_sent");
@@ -4116,6 +4119,7 @@ const supportRouter = router({
 });
 
 export const appRouter = router({
+  smsAdmin: smsAdminRouter,
   system: systemRouter,
   auth: authRouter,
   handymanProfiles: handymanProfilesRouter,

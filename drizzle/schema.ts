@@ -679,3 +679,28 @@ export const jobAdditions=mysqlTable("job_additions",{
  id:int("id").autoincrement().primaryKey(),parentJobId:int("parentJobId").notNull(),childJobId:int("childJobId").notNull(),
  requestKey:varchar("requestKey",{length:36}).notNull(),createdAt:timestamp("createdAt").defaultNow().notNull(),
 },t=>[uniqueIndex("addition_key_idx").on(t.requestKey),uniqueIndex("addition_child_idx").on(t.childJobId),index("addition_parent_idx").on(t.parentJobId)]);
+
+ // Transactional communications ledger. No historical messages are imported.
+export const smsMessages = mysqlTable("sms_messages", {
+  id: varchar("id",{length:36}).primaryKey(),
+  providerSid: varchar("providerSid",{length:40}).unique(),
+  direction: mysqlEnum("direction",["inbound","outbound"]).notNull(),
+  phone: varchar("phone",{length:16}).notNull(),
+  userId: int("userId"),
+  adminId: int("adminId"),
+  label: varchar("label",{length:80}).notNull(),
+  body: text("body").notNull(),
+  status: varchar("status",{length:24}).notNull(),
+  errorCode: varchar("errorCode",{length:20}),
+  readAt: timestamp("readAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, t=>[index("sms_phone_created_idx").on(t.phone,t.createdAt),index("sms_direction_created_idx").on(t.direction,t.createdAt)]);
+export const smsSuppressions = mysqlTable("sms_suppressions",{
+  phone: varchar("phone",{length:16}).primaryKey(),
+  stoppedAt: timestamp("stoppedAt").defaultNow().notNull(),
+});
+export const communicationEvents = mysqlTable("communication_events",{
+  eventKey: varchar("eventKey",{length:160}).primaryKey(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});

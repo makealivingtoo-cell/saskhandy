@@ -1,3 +1,6 @@
+import {normalizePhoneNumber,smsQuietHours} from "../shared/smsPolicy";
+import {smsUpgradeEnabled,smsWebhookBase,isSmsSuppressed,beginSms,updateSmsStatus,suppressSms,recentChatSms} from "./smsLedger";
+export {normalizePhoneNumber} from "../shared/smsPolicy";
 const APP_URL =
   process.env.APP_URL ||
   process.env.RENDER_EXTERNAL_URL ||
@@ -8,6 +11,7 @@ const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN ?? "";
 const TWILIO_FROM_NUMBER = process.env.TWILIO_FROM_NUMBER ?? "";
 
 type SmsUser = {
+  id?: number | null;
   phoneNumber?: string | null;
   smsConsent?: boolean | null;
   smsOptedOutAt?: Date | string | null;
@@ -16,27 +20,6 @@ type SmsUser = {
 function getAppUrl(path: string) {
   const baseUrl = APP_URL.replace(/\/$/, "");
   return `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
-}
-
-export function normalizePhoneNumber(value?: string | null) {
-  if (!value) return null;
-
-  const trimmed = value.trim();
-  const digits = trimmed.replace(/\D/g, "");
-
-  if (trimmed.startsWith("+") && digits.length >= 10 && digits.length <= 15) {
-    return `+${digits}`;
-  }
-
-  if (digits.length === 10) {
-    return `+1${digits}`;
-  }
-
-  if (digits.length === 11 && digits.startsWith("1")) {
-    return `+${digits}`;
-  }
-
-  return null;
 }
 
 function canSendSms(user?: SmsUser | null) {
@@ -52,22 +35,30 @@ async function sendSms(params: {
   to: string;
   body: string;
   label: string;
+  userId?: number | null;
+  adminId?: number | null;
 }) {
   if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM_NUMBER) {
     console.warn(`[SMS] ${params.label} skipped: Twilio environment variables are not configured.`);
-    return;
+    return false;
   }
 
   const normalizedTo = normalizePhoneNumber(params.to);
   if (!normalizedTo) {
     console.warn(`[SMS] ${params.label} skipped: invalid phone number.`);
-    return;
+    return false;
   }
-
-  const response = await fetch(
+  const tracked=smsUpgradeEnabled();
+  if(tracked&&await isSmsSuppressed(normalizedTo))return false;
+  const base=smsWebhookBase();
+  if(tracked&&!base.startsWith("https://"))throw Error("SMS webhook base not configured");
+  const id=tracked?await beginSms(normalizedTo,params.label,params.body,params.userId,params.adminId):null;
+  let response:Response;
+  try{response = await fetch(
     `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(12000),
       headers: {
         Authorization: `Basic ${Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString(
           "base64"
@@ -78,31 +69,38 @@ async function sendSms(params: {
         To: normalizedTo,
         From: TWILIO_FROM_NUMBER,
         Body: params.body,
+        ...(id?{StatusCallback:base+"/api/webhooks/twilio/status?id="+id}:{}),
       }),
     }
-  );
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => "");
-    throw new Error(`Twilio SMS failed with ${response.status}: ${text}`);
+  );}catch(e){if(id)await updateSmsStatus(id,null,"submitting","unknown");throw Error("SMS submission uncertain; check provider logs before retrying");}
+  const result=await response.json().catch(()=>null) as {sid?:string;status?:string;code?:number}|null;
+  if(!response.ok){
+    if(id)await updateSmsStatus(id,null,"failed",String(result?.code||response.status));
+    if(tracked&&result?.code===21610)await suppressSms(normalizedTo);
+    throw Error("Twilio rejected SMS ("+String(result?.code||response.status)+")");
   }
-
-  console.log(`[SMS] Sent ${params.label} to ${normalizedTo}`);
+  if(!result?.sid){if(id)await updateSmsStatus(id,null,"submitting","unknown");throw Error("SMS provider response uncertain");}
+  if(id)await updateSmsStatus(id,result.sid,result.status||"accepted");
+  console.log("[SMS] Accepted "+params.label);
+  return !["failed","undelivered","canceled"].includes(result.status||"");
 }
 
 export async function sendTransactionalSms(params: {
   label: string;
   user?: SmsUser | null;
   body: string;
+  adminId?: number | null;
+  interactive?: boolean;
 }) {
-  if (!canSendSms(params.user)) {
-    return;
-  }
-
-  await sendSms({
+  if (!canSendSms(params.user)) return false;
+  if(smsUpgradeEnabled()&&!params.interactive&&smsQuietHours())return false;
+  if(smsUpgradeEnabled()&&params.label==="new message SMS"&&await recentChatSms(normalizePhoneNumber(params.user!.phoneNumber)!))return false;
+  return sendSms({
     to: params.user!.phoneNumber!,
     body: params.body,
     label: params.label,
+    userId:params.user?.id,
+    adminId:params.adminId,
   });
 }
 
