@@ -4,9 +4,15 @@ import { trpc } from "@/lib/trpc";
 
 // Opt-in pilot. Do not enable in production until masking, consent and
 // route-isolation checks have passed in staging.
-export const clarityPilotEnabled = import.meta.env.VITE_CLARITY_ENABLED === "true";
+// Fail closed on unknown hosts; staging and production never share a project.
+const projectId = typeof window === "undefined" ? undefined : ({
+  "saskhandy.com": "zq1ty501h0",
+  "www.saskhandy.com": "zq1ty501h0",
+  "saskhandy-v2.onrender.com": "zq29w45eqn",
+} as Record<string, string>)[window.location.hostname];
+export const clarityPilotEnabled = import.meta.env.VITE_CLARITY_ENABLED === "true" && Boolean(projectId);
 const pilotPath = "/snow-removal-saskatoon";
-const preferenceKey = "saskhandy:clarity-consent:v1";
+const preferenceKey = "saskhandy:clarity-consent:v2:" + projectId;
 const allowedParams = new Set(["utm_source","utm_medium","utm_campaign","utm_content","utm_term","utm_id","fbclid"]);
 type Preference = "allow" | "decline" | null;
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] };
@@ -36,13 +42,13 @@ function eligibleEntry() {
 
 function loadClarity() {
   const w = clarityWindow();
-  if (w.clarity) return;
+  if (w.clarity || !projectId) return;
   const stub: ClarityFn = (...args) => { (stub.q ??= []).push(args); };
   w.clarity = stub;
   stub("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
   const script = document.createElement("script");
   script.async = true;
-  script.src = "https://www.clarity.ms/tag/zq1ty501h0";
+  script.src = "https://www.clarity.ms/tag/" + projectId;
   document.head.appendChild(script);
 }
 
