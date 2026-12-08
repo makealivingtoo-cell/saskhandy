@@ -81,7 +81,7 @@ export default function PrivacyPage() {
           <main className="md:col-span-3 space-y-12">
             <section id="overview" className="scroll-mt-24">
               <h1 className="text-4xl font-bold mb-4">Privacy Policy</h1>
-              <p className="text-muted-foreground mb-4">Last updated: May 16, 2026</p>
+              <p className="text-muted-foreground mb-4">Last updated: December 8, 2026</p>
 
               <div className="space-y-4 text-foreground">
                 <p>
@@ -420,6 +420,13 @@ export default function PrivacyPage() {
                   similar technical tools to authenticate users, maintain sessions, remember
                   preferences, improve user experience, secure the Platform, understand usage
                   patterns, and diagnose technical issues.
+                </p>
+                <p className="text-muted-foreground">
+                  On selected public marketing pages, we may offer optional Microsoft Clarity analytics.
+                  If you choose to allow it, Microsoft may receive device and page information, clicks,
+                  scrolling and session replay data to help us understand usability. This is optional and
+                  is not required to use SaskHandy. You can change your choice on the participating page.
+                  See the <a className="underline" href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a> for more information about Microsoft’s processing.
                 </p>
               </div>
             </section>
