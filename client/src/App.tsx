@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ClarityPilotBoundary, clarityPilotEnabled } from "./components/ClarityPilot";
 import { analyticsPageContext } from "@/lib/growthAnalytics";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -284,15 +285,13 @@ function Router() {
 }
 
 function App() {
+  const content = <><MetaPixelPageViewTracker /><GoogleAnalyticsPageViewTracker /><Router /><AddToHomeScreen /></>;
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster richColors position="top-right" />
-          <MetaPixelPageViewTracker />
-          <GoogleAnalyticsPageViewTracker />
-          <Router />
-          <AddToHomeScreen />
+          {clarityPilotEnabled ? <ClarityPilotBoundary>{content}</ClarityPilotBoundary> : content}
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
