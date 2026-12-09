@@ -122,6 +122,12 @@ function getJobStrength({
 }
 
 export default function PostJob() {
+  const { user } = useAuth();
+  // A different authenticated account must never inherit another account's form state.
+  return <PostJobForm key={user?.id ?? "guest"} />;
+}
+
+function PostJobForm() {
   const { user, isAuthenticated, loading } = useAuth();
   const [, navigate] = useLocation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
