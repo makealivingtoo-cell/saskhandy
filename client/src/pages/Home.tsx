@@ -263,7 +263,7 @@ export default function HomePage() {
                   Tell us what needs doing. Get quotes from local professionals, compare your options and manage your job in one place.
                 </p>
 
-                <form onSubmit={event=>{event.preventDefault();saveRequestStart(requestIdea);trackGrowth("job_request_start","homeowner");navigate("/sign-up");}} className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <form data-clarity-mask="true" onSubmit={event=>{event.preventDefault();saveRequestStart(requestIdea);trackGrowth("job_request_start","homeowner");navigate("/sign-up");}} className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <label htmlFor="home-request" className="block text-base font-semibold">What do you need help with?</label>
                   <textarea id="home-request" value={requestIdea} onChange={event=>setRequestIdea(event.target.value)} maxLength={2000} rows={3} placeholder="e.g. I need someone to mount my TV this weekend" className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 text-base focus-visible:outline-2 focus-visible:outline-emerald-700" />
                   <Button type="submit" size="lg" className="mt-3 w-full rounded-xl bg-emerald-800 hover:bg-emerald-900">Find local help <ArrowRight className="ml-2 h-4 w-4" /></Button>
