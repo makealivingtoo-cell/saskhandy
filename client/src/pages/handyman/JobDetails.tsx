@@ -1,3 +1,4 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { parseJobRouteId } from "@shared/jobRouteId";
 import JobServiceTools from "@/components/JobServiceTools";
 import RefundSettlement from "@/components/RefundSettlement";
@@ -185,6 +186,7 @@ export default function HandymanJobDetails() {
 
   const createBid = trpc.bids.create.useMutation({
     onSuccess: async () => {
+      if (user?.userType === "handyman" && user.role !== "admin") trackGrowth("quote_sent", "handyman");
       toast.success(
         "Quote sent. The homeowner can review it and message you.",
       );
