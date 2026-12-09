@@ -81,7 +81,7 @@ export default function PrivacyPage() {
           <main className="md:col-span-3 space-y-12">
             <section id="overview" className="scroll-mt-24">
               <h1 className="text-4xl font-bold mb-4">Privacy Policy</h1>
-              <p className="text-muted-foreground mb-4">Last updated: May 16, 2026</p>
+              <p className="text-muted-foreground mb-4">Last updated: December 8, 2026</p>
 
               <div className="space-y-4 text-foreground">
                 <p>
@@ -420,6 +420,29 @@ export default function PrivacyPage() {
                   similar technical tools to authenticate users, maintain sessions, remember
                   preferences, improve user experience, secure the Platform, understand usage
                   patterns, and diagnose technical issues.
+                </p>
+                <p className="text-muted-foreground">
+                  If you start a job request, we temporarily keep the draft in browser storage so you
+                  can resume it after signing in or verifying your account. Pending requests expire after
+                  24 hours; saved job-form drafts expire after 24 hours without a save. Expired drafts are
+                  removed when next accessed. Drafts are not analytics data, and are not published until
+                  you submit the job. Avoid entering sensitive information in a draft on a shared device.
+                </p>
+                <p className="text-muted-foreground">
+                  On public marketing and informational pages, including our homepage, service pages
+                  and guides, we offer optional Microsoft Clarity analytics. If you allow it, Microsoft
+                  may receive device and browser information, page URLs, referral information, clicks,
+                  scrolling and session replay data to help us understand usability, using cookies or
+                  similar technologies. See the <a className="underline" href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a> for information about Microsoft's processing.
+                </p>
+                <p className="text-muted-foreground">
+                  We use masking and restrict session recording to selected public pages. Account,
+                  registration, verification, private messages, job details, booking and payment pages
+                  are excluded from this recording implementation. Optional session analytics is not
+                  required to use SaskHandy. You can decline or withdraw your permission through
+                  the analytics control on a participating page. Withdrawal does not automatically
+                  remove data previously collected. Contact our privacy officer using the details below
+                  to exercise applicable privacy rights.
                 </p>
               </div>
             </section>
