@@ -1,6 +1,6 @@
 import PhotoDescription from "@/components/PhotoDescription";
 import VoiceDescription from "@/components/VoiceDescription";
-import { readRequestStart, clearRequestStart } from "@/lib/requestDraft";
+import { readRequestStart, clearRequestStart, REQUEST_DRAFT_TTL } from "@/lib/requestDraft";
 import { readJobBudget, formatJobBudget } from "@shared/jobBudget";
 import { trackGrowth } from "@/lib/growthAnalytics";
 import { trackJobLead } from "@/lib/metaPixel";
@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 const MAX_PHOTOS = 8;
 const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const DRAFT_STORAGE_KEY = "saskhandy-post-job-draft-v1";
+const DRAFT_STORAGE_KEY = "saskhandy-post-job-draft-v2:";
 
 type SelectedPhoto = {
   file: File;
@@ -127,6 +127,9 @@ export default function PostJob() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const photoUrlsRef = useRef<Set<string>>(new Set());
   const [draftHydrated, setDraftHydrated] = useState(false);
+  const draftOwner = isAuthenticated && user?.userType === "homeowner" && user.role !== "admin" ? user.id : undefined;
+  const hydratedOwner = useRef<number | undefined>(undefined);
+  const draftKey = draftOwner === undefined ? undefined : DRAFT_STORAGE_KEY + draftOwner;
 
   const [step, setStep] = useState<Step>(1);
   const trackedSteps = useRef(new Set<Step>());
@@ -165,8 +168,10 @@ export default function PostJob() {
   }, [loading, isAuthenticated, user, navigate]);
 
   useEffect(() => {
+    if (loading || draftOwner === undefined || !draftKey) return;
+    hydratedOwner.current = draftOwner;
     try {
-      const started = readRequestStart();
+      const started = readRequestStart(draftOwner);
       if (started !== null) { setRoughIdea(started); setDraftHydrated(true); return; }
       const idea = new URLSearchParams(window.location.search).get("idea");
       if (idea) {
@@ -175,13 +180,14 @@ export default function PostJob() {
         return;
       }
 
-      const saved = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      const saved = window.localStorage.getItem(draftKey);
       if (!saved) {
         setDraftHydrated(true);
         return;
       }
 
       const draft = JSON.parse(saved) as Partial<{
+        savedAt: number;
         roughIdea: string;
         title: string;
         description: string;
@@ -194,6 +200,7 @@ export default function PostJob() {
         preferredEndDate: string;
       }>;
 
+      if (typeof draft.savedAt !== "number" || Date.now() < draft.savedAt || Date.now() - draft.savedAt >= REQUEST_DRAFT_TTL) { window.localStorage.removeItem(draftKey); return; }
       setRoughIdea(draft.roughIdea ?? "");
       setTitle(draft.title ?? "");
       setDescription(draft.description ?? "");
@@ -205,15 +212,14 @@ export default function PostJob() {
       setPreferredStartDate(draft.preferredStartDate ?? "");
       setPreferredEndDate(draft.preferredEndDate ?? "");
     } catch {
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      try { window.localStorage.removeItem(draftKey); } catch {}
     } finally {
       setDraftHydrated(true);
     }
-  }, []);
+  }, [loading, draftOwner, draftKey]);
 
   useEffect(() => {
-    if (!draftHydrated) return;
-    clearRequestStart();
+    if (!draftHydrated || !draftKey || hydratedOwner.current !== draftOwner) return;
 
     const hasDraft =
       roughIdea.trim() ||
@@ -228,13 +234,14 @@ export default function PostJob() {
       preferredEndDate;
 
     if (!hasDraft) {
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      try { window.localStorage.removeItem(draftKey); clearRequestStart(draftOwner); } catch {}
       return;
     }
 
-    window.localStorage.setItem(
-      DRAFT_STORAGE_KEY,
+    try { window.localStorage.setItem(
+      draftKey,
       JSON.stringify({
+        savedAt: Date.now(),
         roughIdea,
         title,
         description,
@@ -246,9 +253,11 @@ export default function PostJob() {
         preferredStartDate,
         preferredEndDate,
       })
-    );
+    ); clearRequestStart(draftOwner); } catch { /* Storage may be disabled; keep the current form usable. */ }
   }, [
     draftHydrated,
+    draftOwner,
+    draftKey,
     roughIdea,
     title,
     description,
@@ -290,7 +299,8 @@ export default function PostJob() {
         trackJobLead();
         trackGrowth("job_request_submitted","homeowner");
       }
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      try { if (draftKey) window.localStorage.removeItem(draftKey); } catch {}
+      clearRequestStart(draftOwner);
       toast.success("Your request is live. You can track quotes from your dashboard.");
       navigate("/dashboard");
     },
