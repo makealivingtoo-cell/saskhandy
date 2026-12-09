@@ -34,7 +34,7 @@ function initializePixel() {
 
 function loadMetaPixel() {
   if (typeof window === "undefined") return;
-  if (!META_PIXEL_ID) return;
+  if (!META_PIXEL_ID || !["saskhandy.com", "www.saskhandy.com"].includes(window.location.hostname)) return;
 
   if (!window.fbq) {
     const fbq = function (...args: any[]) {

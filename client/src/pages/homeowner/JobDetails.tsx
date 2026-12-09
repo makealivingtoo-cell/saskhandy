@@ -1,3 +1,4 @@
+import { trackGrowth, trackObservedMilestone } from "@/lib/growthAnalytics";
 import { parseJobRouteId } from "@shared/jobRouteId";
 import JobServiceTools from "@/components/JobServiceTools";
 import RefundSettlement from "@/components/RefundSettlement";
@@ -37,7 +38,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { toast } from "sonner";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const cancellationReasons = [
   {
@@ -544,6 +545,13 @@ export default function JobDetails() {
     { enabled: !!jobId && !!job?.selectedBidId },
   );
 
+  const analyticsEligible = user?.userType === "homeowner" && user.role !== "admin" && job?.homeownerId === user.id;
+  useEffect(() => {
+    if (!analyticsEligible || !jobId || !job) return;
+    if (bids && bids.length > 0) trackObservedMilestone("quote_received_view", jobId);
+    if (payment && (job.status === "in_progress" || job.status === "completed")) trackObservedMilestone("payment_confirmed_view", jobId);
+  }, [analyticsEligible, jobId, job, bids, payment]);
+
   const { data: workReview } = trpc.workReviews.getForJob.useQuery(
     { jobId },
     {
@@ -568,6 +576,7 @@ export default function JobDetails() {
 
   const acceptBid = trpc.bids.accept.useMutation({
     onSuccess: async () => {
+      if (analyticsEligible) trackGrowth("quote_accepted", "homeowner");
       setShowPaymentModal(true);
       setSelectedBidId(null);
       await utils.jobs.getById.invalidate({ jobId });
@@ -588,6 +597,7 @@ export default function JobDetails() {
 
   const markComplete = trpc.jobs.updateStatus.useMutation({
     onSuccess: async () => {
+      if (analyticsEligible) trackGrowth("job_completed", "homeowner");
       toast.success("Job marked complete. Check the payment status for details.");
       setShowCompleteConfirm(false);
       await utils.jobs.getById.invalidate({ jobId });
