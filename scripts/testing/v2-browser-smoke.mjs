@@ -54,6 +54,13 @@ try{
      assert.equal(await field.inputValue(),idea,"Description should survive job-form refresh");
      await page.screenshot({path:output+"/"+label+"-draft-after-sign-in.png",fullPage:true});
      console.log(label+" homepage request → sign-in → retained draft: PASS");
+   } catch (e) {
+     for (const [i,p] of context.pages().entries()) {
+       await p.screenshot({path:output+"/"+label+"-draft-failure-"+i+".png",fullPage:true}).catch(()=>{});
+       console.error("Draft test page:",new URL(p.url()).pathname);
+     }
+     throw e;
+
    } finally {await context.close();}
  }
 

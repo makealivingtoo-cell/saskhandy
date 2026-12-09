@@ -27,7 +27,7 @@ export default function SignIn() {
     }
 
     if (user.userType === "homeowner") {
-      navigate(consumeBookingReturn()?"/book":readRequestStart() !== null ? "/post-job" : "/dashboard");
+      navigate(consumeBookingReturn()?"/book":readRequestStart(user.id) !== null ? "/post-job" : "/dashboard");
       return;
     }
 

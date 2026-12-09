@@ -1,4 +1,4 @@
-import { readRequestStart, clearRequestStart, consumeBookingReturn } from "@/lib/requestDraft";
+import { readRequestStart, clearRequestStart, consumeBookingReturn, bindRequestStart } from "@/lib/requestDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
@@ -71,7 +71,7 @@ export default function SignUp() {
     if (!loading && isAuthenticated) {
       if (user?.role === "admin") { clearRequestStart(); navigate("/admin"); }
       else if (user?.userType === "handyman") { clearRequestStart(); navigate("/handyman/dashboard"); }
-      else if (user?.userType === "homeowner") navigate(consumeBookingReturn()?"/book":readRequestStart() !== null ? "/post-job" : "/dashboard");
+      else if (user?.userType === "homeowner") navigate(consumeBookingReturn()?"/book":readRequestStart(user.id) !== null ? "/post-job" : "/dashboard");
       else navigate("/role-select");
     }
   }, [loading, isAuthenticated, user, navigate]);
@@ -87,6 +87,7 @@ export default function SignUp() {
   const signUp = trpc.auth.signUp.useMutation({
     onSuccess: (data: any) => {
       if (userType === "handyman") clearRequestStart();
+      else if (typeof data?.user?.id === "number") bindRequestStart(data.user.id);
       trackCompleteRegistration("website", userType);
       trackGrowth("sign_up", userType);
       trackGrowth(data?.emailSent === false ? "verification_email_failed" : "verification_email_sent", userType);

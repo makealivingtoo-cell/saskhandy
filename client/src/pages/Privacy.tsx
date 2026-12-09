@@ -422,6 +422,13 @@ export default function PrivacyPage() {
                   patterns, and diagnose technical issues.
                 </p>
                 <p className="text-muted-foreground">
+                  If you start a job request, we temporarily keep the draft in browser storage so you
+                  can resume it after signing in or verifying your account. Pending requests expire after
+                  24 hours; saved job-form drafts expire after 24 hours without a save. Expired drafts are
+                  removed when next accessed. Drafts are not analytics data, and are not published until
+                  you submit the job. Avoid entering sensitive information in a draft on a shared device.
+                </p>
+                <p className="text-muted-foreground">
                   On public marketing and informational pages, including our homepage, service pages
                   and guides, we offer optional Microsoft Clarity analytics. If you allow it, Microsoft
                   may receive device and browser information, page URLs, referral information, clicks,
