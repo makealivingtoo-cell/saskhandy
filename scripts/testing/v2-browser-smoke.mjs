@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {SignJWT} from "jose";
 import {spawn} from "node:child_process";
+import {scryptSync} from "node:crypto";
+import {createConnection} from "mysql2/promise";
 import {mkdir,writeFile} from "node:fs/promises";
 assert.equal(process.env.GITHUB_ACTIONS,"true");
 assert.equal(process.env.SASKHANDY_V2_BROWSER_TEST,"1");
@@ -21,6 +23,40 @@ try{
  const localHub=await (await fetch(origin+"/saskatoon-handyman-services")).text();for(const path of ["/deadbolt-and-door-lock-replacement-saskatoon","/wayfair-furniture-assembler-saskatoon","/fence-repair-and-gate-fix-saskatoon","/faucet-repair-and-installation-saskatoon","/blinds-and-curtain-rod-installation-saskatoon"])assert(localHub.includes(`href="${path}"`),"Local service hub link missing "+path);
  const redirect=await fetch(origin+"/professional-tv-mounting-saskatoon?utm_source=test",{redirect:"manual"});assert.equal(redirect.status,301);assert.equal(redirect.headers.get("location"),"/tv-mounting-saskatoon?utm_source=test");
  browser=await chromium.launch({headless:true});
+ // Synthetic credentials only, in the isolated CI database verified above.
+ const testEmail="ci-homeowner-draft@example.invalid", testPassword="CI-only-draft-test-2026";
+ const salt="draft-test-ci-only";
+ const conn=await createConnection(process.env.DATABASE_URL);
+ try {
+   await conn.execute("UPDATE users SET email=?, passwordHash=? WHERE openId=?", [testEmail,salt+":"+scryptSync(testPassword,salt,64).toString("hex"),"ci-1"]);
+ } finally { await conn.end(); }
+ for (const [label,width,height] of [["mobile",390,844],["desktop",1440,900]]) {
+   const context=await browser.newContext({viewport:{width,height}});
+   try {
+     await context.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
+     const page=await context.newPage();
+     await page.goto(origin+"/",{waitUntil:"domcontentloaded"});
+     const idea="Please mount a television in my living room this weekend.";
+     await page.locator("#home-request").fill(idea);
+     await page.getByRole("button",{name:"Find local help"}).click();
+     await page.waitForURL("**/sign-up");
+     await page.getByRole("link",{name:"Sign in",exact:true}).click();
+     await page.waitForURL("**/sign-in");
+     await page.getByPlaceholder("you@example.com").fill(testEmail);
+     await page.getByPlaceholder("Enter your password").fill(testPassword);
+     await page.getByRole("button",{name:"Sign in",exact:true}).click();
+     await page.waitForURL("**/post-job",{timeout:20000});
+     const field=page.locator("#roughIdea");
+     await field.waitFor({state:"visible"});
+     assert.equal(await field.inputValue(),idea,"Homepage description should survive actual sign-in");
+     await page.reload();
+     await field.waitFor({state:"visible"});
+     assert.equal(await field.inputValue(),idea,"Description should survive job-form refresh");
+     await page.screenshot({path:output+"/"+label+"-draft-after-sign-in.png",fullPage:true});
+     console.log(label+" homepage request → sign-in → retained draft: PASS");
+   } finally {await context.close();}
+ }
+
  for(const [label,width,height] of [["mobile",390,844],["desktop",1440,900]]){
   for(const [role,user,paths] of [
    ["guest",null,[["/","What do you need help with?"],["/sign-in","password"],["/sign-up","Join SaskHandy"],["/book","Book local help"],["/snow-removal-saskatoon","Snow Removal in Saskatoon"],["/furniture-assembly-saskatoon","Furniture Assembly in Saskatoon"],["/property-maintenance-saskatoon","Property Maintenance in Saskatoon"],["/house-cleaning-saskatoon","House Cleaning Help in Saskatoon"],["/handyman-jobs-saskatoon","Find Handyman Work in Saskatoon"],["/handyman-quote-builder","Quick Quotes for Independent Handymen"],["/blog/how-to-create-a-handyman-quote","How to Create a Professional Handyman Quote"]]],
