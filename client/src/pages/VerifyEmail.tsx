@@ -115,7 +115,7 @@ export default function VerifyEmailPage() {
                   <Button
                     variant="outline"
                     className="w-full mb-3"
-                    onClick={() => resendVerification.mutate({ email })}
+                    onClick={() => { trackGrowth("verification_resend", "unknown"); resendVerification.mutate({ email }); }}
                     disabled={resendVerification.isPending}
                   >
                     {resendVerification.isPending ? (
@@ -143,7 +143,7 @@ export default function VerifyEmailPage() {
                   <Button
                     variant="outline"
                     className="w-full mb-3"
-                    onClick={() => resendVerification.mutate({ email })}
+                    onClick={() => { trackGrowth("verification_resend", "unknown"); resendVerification.mutate({ email }); }}
                     disabled={resendVerification.isPending}
                   >
                     {resendVerification.isPending ? (
