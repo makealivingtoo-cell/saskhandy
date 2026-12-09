@@ -53,6 +53,7 @@ export default function SignUp() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const registrationViewed = useRef(false);
   const registrationStarted = useRef(false);
+  const reportedErrors = useRef(new Set<string>());
   useEffect(() => {
     if (!loading && !isAuthenticated && !registrationViewed.current) {
       registrationViewed.current = true;
@@ -223,6 +224,7 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="name"
+                  onBlur={() => { if (!loading && !isAuthenticated && (name.trim().length < 2) && !reportedErrors.current.has("name")) { reportedErrors.current.add("name"); trackGrowth("registration_error", userType, {reason:"name"}); } }}
                   placeholder="Your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -243,6 +245,7 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="email"
+                  onBlur={() => { if (!loading && !isAuthenticated && (!email.trim() || !email.includes('@')) && !reportedErrors.current.has("email")) { reportedErrors.current.add("email"); trackGrowth("registration_error", userType, {reason:"email"}); } }}
                   type="email"
                   placeholder="you@example.com"
                   value={email}
@@ -257,6 +260,7 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="phoneNumber"
+                  onBlur={() => { if (!loading && !isAuthenticated && (phoneNumber.trim().replace(/\D/g, '').length < 10) && !reportedErrors.current.has("phone")) { reportedErrors.current.add("phone"); trackGrowth("registration_error", userType, {reason:"phone"}); } }}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
@@ -402,6 +406,7 @@ export default function SignUp() {
                 <div className="relative">
                   <Input
                     id="password"
+                  onBlur={() => { if (!loading && !isAuthenticated && (password.length < 6) && !reportedErrors.current.has("password")) { reportedErrors.current.add("password"); trackGrowth("registration_error", userType, {reason:"password"}); } }}
                     type={showPassword ? "text" : "password"}
                     placeholder="Create a password"
                     value={password}
@@ -429,6 +434,7 @@ export default function SignUp() {
                 <div className="relative">
                   <Input
                     id="confirmPassword"
+                  onBlur={() => { if (!loading && !isAuthenticated && (confirmPassword !== password) && !reportedErrors.current.has("password_mismatch")) { reportedErrors.current.add("password_mismatch"); trackGrowth("registration_error", userType, {reason:"password_mismatch"}); } }}
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="Re-enter your password"
                     value={confirmPassword}
