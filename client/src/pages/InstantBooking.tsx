@@ -1,3 +1,4 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import {rememberBookingReturn} from "@/lib/requestDraft";
 import {useState} from "react";
 import {useAuth} from "@/_core/hooks/useAuth";
@@ -11,7 +12,7 @@ import {appointmentLabel} from "@/components/JobAppointment";
 export default function InstantBooking(){
  const {user}=useAuth(),[,navigate]=useLocation(),[category,setCategory]=useState("all"),[preferred,setPreferred]=useState(()=>{const value=new URLSearchParams(window.location.search).get("professional");return value&&/^\d+$/.test(value)?Number(value):null;}),[chosen,setChosen]=useState<number|null>(null),[agree,setAgree]=useState(false);
  const q=trpc.instantBooking.catalog.useQuery(undefined,{refetchInterval:30000,retry:false});
- const book=trpc.instantBooking.reserve.useMutation({onSuccess:d=>navigate("/jobs/"+d.jobId),onError:e=>{toast.error(e.message);void q.refetch();}});
+ const book=trpc.instantBooking.reserve.useMutation({onSuccess:d=>{if(user?.userType==="homeowner"&&user.role!=="admin")trackGrowth("booking_reserved","homeowner");navigate("/jobs/"+d.jobId)},onError:e=>{toast.error(e.message);void q.refetch();}});
  const slots=q.data?.slots.filter(s=>(category==="all"||s.service===category)&&(!preferred||s.handymanId===preferred))??[];
  const dollars=(n:number|string)=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD"}).format(Number(n));
  return <AppLayout><div className="mx-auto max-w-4xl space-y-5"><header><h1 className="text-3xl font-serif">Book local help</h1><p className="mt-2 text-muted-foreground">Choose a published service, total price and available appointment in Saskatoon. For other work, request a custom quote.</p></header>
