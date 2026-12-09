@@ -1,3 +1,4 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { readRequestStart, clearRequestStart, consumeBookingReturn } from "@/lib/requestDraft";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -50,10 +51,12 @@ export default function SignIn() {
         return;
       }
 
+      if (data.user?.role !== "admin" && (data.user?.userType === "homeowner" || data.user?.userType === "handyman")) trackGrowth("login_success", data.user.userType);
       await utils.auth.me.invalidate();
       redirectUser(data.user);
     },
     onError: (error) => {
+      trackGrowth("login_error", "unknown", {reason:"request_failed"});
       toast.error(error.message);
     },
   });
