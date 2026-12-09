@@ -422,11 +422,20 @@ export default function PrivacyPage() {
                   patterns, and diagnose technical issues.
                 </p>
                 <p className="text-muted-foreground">
-                  On selected public marketing pages, we may offer optional Microsoft Clarity analytics.
-                  If you choose to allow it, Microsoft may receive device and page information, clicks,
-                  scrolling and session replay data to help us understand usability. This is optional and
-                  is not required to use SaskHandy. You can change your choice on the participating page.
-                  See the <a className="underline" href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a> for more information about Microsoft’s processing.
+                  On public marketing and informational pages, including our homepage, service pages
+                  and guides, we offer optional Microsoft Clarity analytics. If you allow it, Microsoft
+                  may receive device and browser information, page URLs, referral information, clicks,
+                  scrolling and session replay data to help us understand usability, using cookies or
+                  similar technologies. See the <a className="underline" href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a> for information about Microsoft's processing.
+                </p>
+                <p className="text-muted-foreground">
+                  We use masking and restrict session recording to selected public pages. Account,
+                  registration, verification, private messages, job details, booking and payment pages
+                  are excluded from this recording implementation. Optional session analytics is not
+                  required to use SaskHandy. You can decline or withdraw your permission through
+                  the analytics control on a participating page. Withdrawal does not automatically
+                  remove data previously collected. Contact our privacy officer using the details below
+                  to exercise applicable privacy rights.
                 </p>
               </div>
             </section>
