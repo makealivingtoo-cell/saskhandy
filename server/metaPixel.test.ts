@@ -4,7 +4,7 @@ let appendChild: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.resetModules();
   appendChild = vi.fn();
-  vi.stubGlobal("window", {});
+  vi.stubGlobal("window", { location: { hostname: "saskhandy.com" } });
   vi.stubGlobal("document", { createElement: () => ({}), head: { appendChild } });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -27,7 +27,7 @@ it("does not let a blocked script interrupt the job confirmation", async () => {
 });
 
 it("absorbs an exception from the tracking function", async () => {
-  vi.stubGlobal("window", { fbq: () => { throw new Error("tracking failure"); } });
+  vi.stubGlobal("window", { location: { hostname: "saskhandy.com" }, fbq: () => { throw new Error("tracking failure"); } });
   const { trackJobLead } = await import("../client/src/lib/metaPixel");
   expect(() => trackJobLead()).not.toThrow();
 });
@@ -42,4 +42,13 @@ it("preserves separate homeowner and handyman registration labels", async () => 
     { content_name: "Homeowner Signup", status: "completed", registration_method: "website", user_type: "homeowner" },
     { content_name: "Handyman Signup", status: "completed", registration_method: "website", user_type: "handyman" },
   ]);
+});
+
+it("does not load production Meta analytics on staging", async () => {
+  vi.stubGlobal("window", { location: { hostname: "saskhandy-v2.onrender.com" } });
+  const { trackJobLead, trackCompleteRegistration } = await import("../client/src/lib/metaPixel");
+  trackJobLead();
+  trackCompleteRegistration("website", "homeowner");
+  expect(window.fbq).toBeUndefined();
+  expect(appendChild).not.toHaveBeenCalled();
 });
