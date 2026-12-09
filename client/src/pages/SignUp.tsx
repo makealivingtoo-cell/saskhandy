@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { trackGrowth } from "@/lib/growthAnalytics";
 import { trackCompleteRegistration } from "@/lib/metaPixel";
 import { Eye, EyeOff, Hammer, Loader2, UserCheck, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -51,6 +51,20 @@ export default function SignUp() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const registrationViewed = useRef(false);
+  const registrationStarted = useRef(false);
+  useEffect(() => {
+    if (!loading && !isAuthenticated && !registrationViewed.current) {
+      registrationViewed.current = true;
+      trackGrowth("registration_view", userType);
+    }
+  }, [loading, isAuthenticated, userType]);
+  const startRegistration = () => {
+    if (!loading && !isAuthenticated && !registrationStarted.current) {
+      registrationStarted.current = true;
+      trackGrowth("registration_start", userType);
+    }
+  };
 
   useEffect(() => {
     if (!loading && isAuthenticated) {
@@ -74,6 +88,7 @@ export default function SignUp() {
       if (userType === "handyman") clearRequestStart();
       trackCompleteRegistration("website", userType);
       trackGrowth("sign_up", userType);
+      trackGrowth(data?.emailSent === false ? "verification_email_failed" : "verification_email_sent", userType);
 
       if (data?.emailSent === false) {
         toast.warning(
@@ -90,12 +105,14 @@ export default function SignUp() {
       navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`);
     },
     onError: (err) => {
+      trackGrowth("registration_error", userType, {reason:"request_failed"});
       toast.error(err.message);
     },
   });
 
   const resendVerification = trpc.auth.resendVerification.useMutation({
     onSuccess: (data: any) => {
+      trackGrowth(data?.emailSent ? "verification_email_sent" : "verification_email_failed", userType);
       if (data?.emailSent) {
         toast.success("Verification email sent.");
         navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`);
@@ -125,23 +142,28 @@ export default function SignUp() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    trackGrowth("registration_submit", userType);
 
     if (password !== confirmPassword) {
+      trackGrowth("registration_error", userType, {reason:"password_mismatch"});
       toast.error("Passwords do not match.");
       return;
     }
 
     if (phoneNumber.trim().replace(/\D/g, "").length < 10) {
+      trackGrowth("registration_error", userType, {reason:"phone"});
       toast.error("Please enter a valid phone number for important SaskHandy job updates.");
       return;
     }
 
     if (userType === "handyman" && selectedSkills.length < 1) {
+      trackGrowth("registration_error", userType, {reason:"skills"});
       toast.error("Please select at least one skill so we can match you with jobs.");
       return;
     }
 
     if (!agreeTerms || !agreePrivacy || !confirmAge) {
+      trackGrowth("registration_error", userType, {reason:"agreements"});
       toast.error("Please accept the required agreements before signing up.");
       return;
     }
@@ -194,7 +216,7 @@ export default function SignUp() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} onFocusCapture={startRegistration} onChangeCapture={startRegistration} onInvalidCapture={() => trackGrowth("registration_error", userType, {reason:"required_field"})} className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-medium text-foreground">
                   Full Name
@@ -534,7 +556,7 @@ export default function SignUp() {
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={() => resendVerification.mutate({ email: email.trim() })}
+                onClick={() => { trackGrowth("verification_resend", userType); resendVerification.mutate({ email: email.trim() }); }}
                 disabled={!email.trim() || resendVerification.isPending}
               >
                 {resendVerification.isPending ? (
