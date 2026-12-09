@@ -1,6 +1,7 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { Button } from "@/components/ui/button";
 import { Hammer, Loader2, MailCheck } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -17,12 +18,18 @@ export default function VerifyEmailPage() {
     token ? "verifying" : "idle"
   );
 
+  const viewed = useRef(false);
+  const attempted = useRef(false);
+  useEffect(() => { if (!viewed.current) { viewed.current = true; trackGrowth("verification_page_view", "unknown"); } }, []);
+
   const verifyEmail = trpc.auth.verifyEmail.useMutation({
     onSuccess: () => {
+      trackGrowth("email_verified", "unknown");
       setStatus("verified");
       toast.success("Email verified. You can now sign in.");
     },
     onError: (err) => {
+      trackGrowth("verification_error", "unknown", {reason:"invalid_or_expired"});
       setStatus("error");
       toast.error(err.message);
     },
@@ -30,6 +37,7 @@ export default function VerifyEmailPage() {
 
   const resendVerification = trpc.auth.resendVerification.useMutation({
     onSuccess: (data: any) => {
+      trackGrowth(data?.emailSent ? "verification_email_sent" : "verification_email_failed", "unknown");
       if (data?.emailSent) {
         toast.success("Verification email sent.");
       } else {
@@ -42,7 +50,9 @@ export default function VerifyEmailPage() {
   });
 
   useEffect(() => {
-    if (token) {
+    if (token && !attempted.current) {
+      attempted.current = true;
+      trackGrowth("verification_attempt", "unknown");
       verifyEmail.mutate({ token });
     }
   }, [token]);
