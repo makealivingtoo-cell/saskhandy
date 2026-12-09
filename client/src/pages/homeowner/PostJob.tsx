@@ -1,6 +1,6 @@
 import PhotoDescription from "@/components/PhotoDescription";
 import VoiceDescription from "@/components/VoiceDescription";
-import { readRequestStart, clearRequestStart } from "@/lib/requestDraft";
+import { readRequestStart, clearRequestStart, REQUEST_DRAFT_TTL } from "@/lib/requestDraft";
 import { readJobBudget, formatJobBudget } from "@shared/jobBudget";
 import { trackGrowth } from "@/lib/growthAnalytics";
 import { trackJobLead } from "@/lib/metaPixel";
@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 const MAX_PHOTOS = 8;
 const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const DRAFT_STORAGE_KEY = "saskhandy-post-job-draft-v1";
+const DRAFT_STORAGE_KEY = "saskhandy-post-job-draft-v2:";
 
 type SelectedPhoto = {
   file: File;
@@ -122,13 +122,30 @@ function getJobStrength({
 }
 
 export default function PostJob() {
+  const { user } = useAuth();
+  // A different authenticated account must never inherit another account's form state.
+  return <PostJobForm key={user?.id ?? "guest"} />;
+}
+
+function PostJobForm() {
   const { user, isAuthenticated, loading } = useAuth();
   const [, navigate] = useLocation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const photoUrlsRef = useRef<Set<string>>(new Set());
   const [draftHydrated, setDraftHydrated] = useState(false);
+  const draftOwner = isAuthenticated && user?.userType === "homeowner" && user.role !== "admin" ? user.id : undefined;
+  const hydratedOwner = useRef<number | undefined>(undefined);
+  const draftKey = draftOwner === undefined ? undefined : DRAFT_STORAGE_KEY + draftOwner;
 
   const [step, setStep] = useState<Step>(1);
+  const trackedSteps = useRef(new Set<Step>());
+  const analyticsEligible = user?.userType === "homeowner" && user.role !== "admin";
+  useEffect(() => {
+    if (!analyticsEligible || !draftHydrated || trackedSteps.current.has(step)) return;
+    if (trackedSteps.current.size === 0) trackGrowth("job_form_start", "homeowner");
+    trackedSteps.current.add(step);
+    trackGrowth("job_form_step", "homeowner", {step: step === 1 ? "idea" : step === 2 ? "details" : "review"});
+  }, [analyticsEligible, draftHydrated, step]);
   const [roughIdea, setRoughIdea] = useState("");
   const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
   const [title, setTitle] = useState("");
@@ -157,8 +174,10 @@ export default function PostJob() {
   }, [loading, isAuthenticated, user, navigate]);
 
   useEffect(() => {
+    if (loading || draftOwner === undefined || !draftKey) return;
+    hydratedOwner.current = draftOwner;
     try {
-      const started = readRequestStart();
+      const started = readRequestStart(draftOwner);
       if (started !== null) { setRoughIdea(started); setDraftHydrated(true); return; }
       const idea = new URLSearchParams(window.location.search).get("idea");
       if (idea) {
@@ -167,13 +186,14 @@ export default function PostJob() {
         return;
       }
 
-      const saved = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      const saved = window.localStorage.getItem(draftKey);
       if (!saved) {
         setDraftHydrated(true);
         return;
       }
 
       const draft = JSON.parse(saved) as Partial<{
+        savedAt: number;
         roughIdea: string;
         title: string;
         description: string;
@@ -186,6 +206,7 @@ export default function PostJob() {
         preferredEndDate: string;
       }>;
 
+      if (typeof draft.savedAt !== "number" || Date.now() < draft.savedAt || Date.now() - draft.savedAt >= REQUEST_DRAFT_TTL) { window.localStorage.removeItem(draftKey); return; }
       setRoughIdea(draft.roughIdea ?? "");
       setTitle(draft.title ?? "");
       setDescription(draft.description ?? "");
@@ -197,15 +218,14 @@ export default function PostJob() {
       setPreferredStartDate(draft.preferredStartDate ?? "");
       setPreferredEndDate(draft.preferredEndDate ?? "");
     } catch {
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      try { window.localStorage.removeItem(draftKey); } catch {}
     } finally {
       setDraftHydrated(true);
     }
-  }, []);
+  }, [loading, draftOwner, draftKey]);
 
   useEffect(() => {
-    if (!draftHydrated) return;
-    clearRequestStart();
+    if (!draftHydrated || !draftKey || hydratedOwner.current !== draftOwner) return;
 
     const hasDraft =
       roughIdea.trim() ||
@@ -220,13 +240,14 @@ export default function PostJob() {
       preferredEndDate;
 
     if (!hasDraft) {
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      try { window.localStorage.removeItem(draftKey); clearRequestStart(draftOwner); } catch {}
       return;
     }
 
-    window.localStorage.setItem(
-      DRAFT_STORAGE_KEY,
+    try { window.localStorage.setItem(
+      draftKey,
       JSON.stringify({
+        savedAt: Date.now(),
         roughIdea,
         title,
         description,
@@ -238,9 +259,11 @@ export default function PostJob() {
         preferredStartDate,
         preferredEndDate,
       })
-    );
+    ); clearRequestStart(draftOwner); } catch { /* Storage may be disabled; keep the current form usable. */ }
   }, [
     draftHydrated,
+    draftOwner,
+    draftKey,
     roughIdea,
     title,
     description,
@@ -282,7 +305,8 @@ export default function PostJob() {
         trackJobLead();
         trackGrowth("job_request_submitted","homeowner");
       }
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      try { if (draftKey) window.localStorage.removeItem(draftKey); } catch {}
+      clearRequestStart(draftOwner);
       toast.success("Your request is live. You can track quotes from your dashboard.");
       navigate("/dashboard");
     },
@@ -296,11 +320,13 @@ export default function PostJob() {
 
   const buildWithAi = async () => {
     if (roughIdea.trim().length < 10) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"idea"});
       toast.error("Tell us a little more about the job first.");
       return;
     }
 
     if (location.trim().length < 2) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"location"});
       toast.error("Add the city or area where the job is located.");
       return;
     }
@@ -324,6 +350,7 @@ export default function PostJob() {
           : "Draft ready. We only used the budget you provided."
       );
     } catch (error) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"ai_failed"});
       toast.error(error instanceof Error ? error.message : "AI assistant failed. Please try again.");
     }
   };
@@ -401,43 +428,51 @@ export default function PostJob() {
 
   const validateDetails = () => {
     if (title.trim().length < 3) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"title"});
       toast.error("Add a short job title.");
       return false;
     }
 
     if (description.trim().length < 10) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"description"});
       toast.error("Add a little more detail about the job.");
       return false;
     }
 
     if (!category) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"category"});
       toast.error("Select a category.");
       return false;
     }
 
     if (location.trim().length < 2) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"location"});
       toast.error("Add the city or area where the job is located.");
       return false;
     }
 
     if (!readJobBudget(budgetMin, budgetMax)) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"budget"});
       toast.error("Enter a valid minimum and maximum, or leave both blank to receive quotes.");
       return false;
     }
 
     if (timingPreference === "date_range") {
       if (!preferredStartDate || !preferredEndDate) {
-        toast.error("Choose both dates for your preferred job window.");
+        if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"dates"});
+      toast.error("Choose both dates for your preferred job window.");
         return false;
       }
 
       if (preferredStartDate < getLocalDateInputValue()) {
-        toast.error("The start date must be today or later.");
+        if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"dates"});
+      toast.error("The start date must be today or later.");
         return false;
       }
 
       if (preferredEndDate < preferredStartDate) {
-        toast.error("The end date must be the same as or later than the start date.");
+        if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"dates"});
+      toast.error("The end date must be the same as or later than the start date.");
         return false;
       }
     }
@@ -475,6 +510,7 @@ export default function PostJob() {
   };
 
   const handleSubmit = async () => {
+    if (analyticsEligible) trackGrowth("job_submit_attempt", "homeowner");
     if (!validateDetails()) {
       setStep(2);
       return;
@@ -502,6 +538,7 @@ export default function PostJob() {
         preferredEndDate: timingPreference === "date_range" ? preferredEndDate : null,
       });
     } catch (error) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"upload_or_submit_failed"});
       toast.error(error instanceof Error ? error.message : "Could not post the job. Please try again.");
     } finally {
       setUploadingPhotos(false);

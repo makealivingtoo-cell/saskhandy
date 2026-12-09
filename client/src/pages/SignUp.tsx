@@ -1,11 +1,11 @@
-import { readRequestStart, clearRequestStart, consumeBookingReturn } from "@/lib/requestDraft";
+import { readRequestStart, clearRequestStart, consumeBookingReturn, bindRequestStart } from "@/lib/requestDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { trackGrowth } from "@/lib/growthAnalytics";
 import { trackCompleteRegistration } from "@/lib/metaPixel";
 import { Eye, EyeOff, Hammer, Loader2, UserCheck, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -51,12 +51,27 @@ export default function SignUp() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const registrationViewed = useRef(false);
+  const registrationStarted = useRef(false);
+  const reportedErrors = useRef(new Set<string>());
+  useEffect(() => {
+    if (!loading && !isAuthenticated && !registrationViewed.current) {
+      registrationViewed.current = true;
+      trackGrowth("registration_view", userType);
+    }
+  }, [loading, isAuthenticated, userType]);
+  const startRegistration = () => {
+    if (!loading && !isAuthenticated && !registrationStarted.current) {
+      registrationStarted.current = true;
+      trackGrowth("registration_start", userType);
+    }
+  };
 
   useEffect(() => {
     if (!loading && isAuthenticated) {
       if (user?.role === "admin") { clearRequestStart(); navigate("/admin"); }
       else if (user?.userType === "handyman") { clearRequestStart(); navigate("/handyman/dashboard"); }
-      else if (user?.userType === "homeowner") navigate(consumeBookingReturn()?"/book":readRequestStart() !== null ? "/post-job" : "/dashboard");
+      else if (user?.userType === "homeowner") navigate(consumeBookingReturn()?"/book":readRequestStart(user.id) !== null ? "/post-job" : "/dashboard");
       else navigate("/role-select");
     }
   }, [loading, isAuthenticated, user, navigate]);
@@ -72,8 +87,10 @@ export default function SignUp() {
   const signUp = trpc.auth.signUp.useMutation({
     onSuccess: (data: any) => {
       if (userType === "handyman") clearRequestStart();
+      else if (typeof data?.user?.id === "number") bindRequestStart(data.user.id);
       trackCompleteRegistration("website", userType);
       trackGrowth("sign_up", userType);
+      trackGrowth(data?.emailSent === false ? "verification_email_failed" : "verification_email_sent", userType);
 
       if (data?.emailSent === false) {
         toast.warning(
@@ -90,12 +107,14 @@ export default function SignUp() {
       navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`);
     },
     onError: (err) => {
+      trackGrowth("registration_error", userType, {reason:"request_failed"});
       toast.error(err.message);
     },
   });
 
   const resendVerification = trpc.auth.resendVerification.useMutation({
     onSuccess: (data: any) => {
+      trackGrowth(data?.emailSent ? "verification_email_sent" : "verification_email_failed", userType);
       if (data?.emailSent) {
         toast.success("Verification email sent.");
         navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`);
@@ -125,23 +144,28 @@ export default function SignUp() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    trackGrowth("registration_submit", userType);
 
     if (password !== confirmPassword) {
+      trackGrowth("registration_error", userType, {reason:"password_mismatch"});
       toast.error("Passwords do not match.");
       return;
     }
 
     if (phoneNumber.trim().replace(/\D/g, "").length < 10) {
+      trackGrowth("registration_error", userType, {reason:"phone"});
       toast.error("Please enter a valid phone number for important SaskHandy job updates.");
       return;
     }
 
     if (userType === "handyman" && selectedSkills.length < 1) {
+      trackGrowth("registration_error", userType, {reason:"skills"});
       toast.error("Please select at least one skill so we can match you with jobs.");
       return;
     }
 
     if (!agreeTerms || !agreePrivacy || !confirmAge) {
+      trackGrowth("registration_error", userType, {reason:"agreements"});
       toast.error("Please accept the required agreements before signing up.");
       return;
     }
@@ -194,13 +218,14 @@ export default function SignUp() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} onFocusCapture={startRegistration} onChangeCapture={startRegistration} onInvalidCapture={() => trackGrowth("registration_error", userType, {reason:"required_field"})} className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-medium text-foreground">
                   Full Name
                 </label>
                 <Input
                   id="name"
+                  onBlur={() => { if (!loading && !isAuthenticated && (name.trim().length < 2) && !reportedErrors.current.has("name")) { reportedErrors.current.add("name"); trackGrowth("registration_error", userType, {reason:"name"}); } }}
                   placeholder="Your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -221,6 +246,7 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="email"
+                  onBlur={() => { if (!loading && !isAuthenticated && (!email.trim() || !email.includes('@')) && !reportedErrors.current.has("email")) { reportedErrors.current.add("email"); trackGrowth("registration_error", userType, {reason:"email"}); } }}
                   type="email"
                   placeholder="you@example.com"
                   value={email}
@@ -235,6 +261,7 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="phoneNumber"
+                  onBlur={() => { if (!loading && !isAuthenticated && (phoneNumber.trim().replace(/\D/g, '').length < 10) && !reportedErrors.current.has("phone")) { reportedErrors.current.add("phone"); trackGrowth("registration_error", userType, {reason:"phone"}); } }}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
@@ -380,6 +407,7 @@ export default function SignUp() {
                 <div className="relative">
                   <Input
                     id="password"
+                  onBlur={() => { if (!loading && !isAuthenticated && (password.length < 6) && !reportedErrors.current.has("password")) { reportedErrors.current.add("password"); trackGrowth("registration_error", userType, {reason:"password"}); } }}
                     type={showPassword ? "text" : "password"}
                     placeholder="Create a password"
                     value={password}
@@ -407,6 +435,7 @@ export default function SignUp() {
                 <div className="relative">
                   <Input
                     id="confirmPassword"
+                  onBlur={() => { if (!loading && !isAuthenticated && (confirmPassword !== password) && !reportedErrors.current.has("password_mismatch")) { reportedErrors.current.add("password_mismatch"); trackGrowth("registration_error", userType, {reason:"password_mismatch"}); } }}
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="Re-enter your password"
                     value={confirmPassword}
@@ -534,7 +563,7 @@ export default function SignUp() {
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={() => resendVerification.mutate({ email: email.trim() })}
+                onClick={() => { trackGrowth("verification_resend", userType); resendVerification.mutate({ email: email.trim() }); }}
                 disabled={!email.trim() || resendVerification.isPending}
               >
                 {resendVerification.isPending ? (

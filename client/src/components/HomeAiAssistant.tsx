@@ -39,7 +39,7 @@ export default function HomeAiAssistant() {
       ]);
     },
     onError: (err) => {
-      toast.error(err.message || "Assistant failed. Please try again.");
+      toast.error("Assistant failed. Please try again.");
 
       setMessages((prev) => [
         ...prev,
@@ -67,7 +67,7 @@ export default function HomeAiAssistant() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div data-clarity-mask="true" className="fixed bottom-5 right-5 z-50">
       {open && (
         <div className="mb-4 w-[calc(100vw-2.5rem)] max-w-sm overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
           <div className="flex items-center justify-between border-b border-slate-200 bg-emerald-700 px-5 py-4 text-white">

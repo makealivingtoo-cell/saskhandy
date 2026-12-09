@@ -1,3 +1,4 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
 import { readRequestStart, clearRequestStart, consumeBookingReturn } from "@/lib/requestDraft";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -26,7 +27,7 @@ export default function SignIn() {
     }
 
     if (user.userType === "homeowner") {
-      navigate(consumeBookingReturn()?"/book":readRequestStart() !== null ? "/post-job" : "/dashboard");
+      navigate(consumeBookingReturn()?"/book":readRequestStart(user.id) !== null ? "/post-job" : "/dashboard");
       return;
     }
 
@@ -37,6 +38,27 @@ export default function SignIn() {
     }
 
     navigate("/role-select");
+  };
+
+  // A guest auth.me result can remain cached while the sign-in page is open.
+  // Confirm the new cookie with the server before entering protected routes.
+  const finishSignIn = async (expectedUserId: number, admin = false) => {
+    try {
+      await utils.auth.me.cancel();
+      await utils.auth.me.invalidate(undefined, { refetchType: "none" });
+      const sessionUser = await utils.auth.me.fetch(undefined, { staleTime: 0 });
+      if (!sessionUser || sessionUser.id !== expectedUserId) {
+        toast.error("We couldn't confirm your sign-in. Please try again.");
+        return;
+      }
+      if (!admin && (sessionUser.userType === "homeowner" || sessionUser.userType === "handyman")) {
+        trackGrowth("login_success", sessionUser.userType);
+      }
+      if (admin) toast.success("Admin sign-in verified.");
+      redirectUser(sessionUser);
+    } catch {
+      toast.error("We couldn't confirm your sign-in. Please try again.");
+    }
   };
 
   const signIn = trpc.auth.signIn.useMutation({
@@ -50,19 +72,17 @@ export default function SignIn() {
         return;
       }
 
-      await utils.auth.me.invalidate();
-      redirectUser(data.user);
+      await finishSignIn(data.user.id);
     },
     onError: (error) => {
+      trackGrowth("login_error", "unknown", {reason:"request_failed"});
       toast.error(error.message);
     },
   });
 
   const verifyTwoFactorCode = trpc.auth.verifyTwoFactorCode.useMutation({
     onSuccess: async (data: any) => {
-      await utils.auth.me.invalidate();
-      toast.success("Admin sign-in verified.");
-      redirectUser(data.user);
+      await finishSignIn(data.user.id, true);
     },
     onError: (error) => {
       toast.error(error.message);
