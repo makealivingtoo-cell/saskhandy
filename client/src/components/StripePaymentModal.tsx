@@ -1,3 +1,5 @@
+import { trackGrowth } from "@/lib/growthAnalytics";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { loadStripe } from "@stripe/stripe-js";
@@ -23,6 +25,8 @@ interface PaymentFormProps {
 }
 
 function PaymentForm({ amount, onSuccess, onCancel }: PaymentFormProps) {
+  const {user} = useAuth();
+  const eligible = user?.userType === "homeowner" && user.role !== "admin";
   const stripe = useStripe();
   const elements = useElements();
   const [processing, setProcessing] = useState(false);
@@ -36,6 +40,7 @@ function PaymentForm({ amount, onSuccess, onCancel }: PaymentFormProps) {
       return;
     }
 
+    if (eligible) trackGrowth("payment_started", "homeowner");
     setInlineError(null);
     setProcessing(true);
 
@@ -56,6 +61,7 @@ function PaymentForm({ amount, onSuccess, onCancel }: PaymentFormProps) {
       paymentIntent?.status === "succeeded" ||
       paymentIntent?.status === "processing"
     ) {
+      if (eligible) trackGrowth("payment_submitted", "homeowner");
       onSuccess();
       return;
     }
