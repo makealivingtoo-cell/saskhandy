@@ -129,6 +129,14 @@ export default function PostJob() {
   const [draftHydrated, setDraftHydrated] = useState(false);
 
   const [step, setStep] = useState<Step>(1);
+  const trackedSteps = useRef(new Set<Step>());
+  const analyticsEligible = user?.userType === "homeowner" && user.role !== "admin";
+  useEffect(() => {
+    if (!analyticsEligible || !draftHydrated || trackedSteps.current.has(step)) return;
+    if (trackedSteps.current.size === 0) trackGrowth("job_form_start", "homeowner");
+    trackedSteps.current.add(step);
+    trackGrowth("job_form_step", "homeowner", {step: step === 1 ? "idea" : step === 2 ? "details" : "review"});
+  }, [analyticsEligible, draftHydrated, step]);
   const [roughIdea, setRoughIdea] = useState("");
   const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
   const [title, setTitle] = useState("");
@@ -296,11 +304,13 @@ export default function PostJob() {
 
   const buildWithAi = async () => {
     if (roughIdea.trim().length < 10) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"idea"});
       toast.error("Tell us a little more about the job first.");
       return;
     }
 
     if (location.trim().length < 2) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"location"});
       toast.error("Add the city or area where the job is located.");
       return;
     }
@@ -324,6 +334,7 @@ export default function PostJob() {
           : "Draft ready. We only used the budget you provided."
       );
     } catch (error) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"ai_failed"});
       toast.error(error instanceof Error ? error.message : "AI assistant failed. Please try again.");
     }
   };
@@ -401,43 +412,51 @@ export default function PostJob() {
 
   const validateDetails = () => {
     if (title.trim().length < 3) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"title"});
       toast.error("Add a short job title.");
       return false;
     }
 
     if (description.trim().length < 10) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"description"});
       toast.error("Add a little more detail about the job.");
       return false;
     }
 
     if (!category) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"category"});
       toast.error("Select a category.");
       return false;
     }
 
     if (location.trim().length < 2) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"location"});
       toast.error("Add the city or area where the job is located.");
       return false;
     }
 
     if (!readJobBudget(budgetMin, budgetMax)) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"budget"});
       toast.error("Enter a valid minimum and maximum, or leave both blank to receive quotes.");
       return false;
     }
 
     if (timingPreference === "date_range") {
       if (!preferredStartDate || !preferredEndDate) {
-        toast.error("Choose both dates for your preferred job window.");
+        if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"dates"});
+      toast.error("Choose both dates for your preferred job window.");
         return false;
       }
 
       if (preferredStartDate < getLocalDateInputValue()) {
-        toast.error("The start date must be today or later.");
+        if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"dates"});
+      toast.error("The start date must be today or later.");
         return false;
       }
 
       if (preferredEndDate < preferredStartDate) {
-        toast.error("The end date must be the same as or later than the start date.");
+        if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"dates"});
+      toast.error("The end date must be the same as or later than the start date.");
         return false;
       }
     }
@@ -475,6 +494,7 @@ export default function PostJob() {
   };
 
   const handleSubmit = async () => {
+    if (analyticsEligible) trackGrowth("job_submit_attempt", "homeowner");
     if (!validateDetails()) {
       setStep(2);
       return;
@@ -502,6 +522,7 @@ export default function PostJob() {
         preferredEndDate: timingPreference === "date_range" ? preferredEndDate : null,
       });
     } catch (error) {
+      if (analyticsEligible) trackGrowth("job_form_error", "homeowner", {reason:"upload_or_submit_failed"});
       toast.error(error instanceof Error ? error.message : "Could not post the job. Please try again.");
     } finally {
       setUploadingPhotos(false);
