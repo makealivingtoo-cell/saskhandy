@@ -46,11 +46,14 @@ try{
      await page.getByPlaceholder("Enter your password").fill(testPassword);
      await page.getByRole("button",{name:"Sign in",exact:true}).click();
      await page.waitForURL("**/post-job",{timeout:20000});
+     assert((await context.cookies(origin)).some(c=>c.name==="app_session_id" && c.httpOnly),"Authenticated browser session cookie missing");
      const field=page.locator("#roughIdea");
      await field.waitFor({state:"visible"});
+     await page.waitForFunction(expected=>document.querySelector("#roughIdea")?.value===expected,idea);
      assert.equal(await field.inputValue(),idea,"Homepage description should survive actual sign-in");
      await page.reload();
      await field.waitFor({state:"visible"});
+     await page.waitForFunction(expected=>document.querySelector("#roughIdea")?.value===expected,idea);
      assert.equal(await field.inputValue(),idea,"Description should survive job-form refresh");
      await page.screenshot({path:output+"/"+label+"-draft-after-sign-in.png",fullPage:true});
      console.log(label+" homepage request → sign-in → retained draft: PASS");
