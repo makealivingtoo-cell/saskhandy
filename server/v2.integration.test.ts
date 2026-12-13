@@ -49,6 +49,33 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
    await expect(caller(5,"admin").smsAdmin.reply({id:rows[0].id,body:"Thanks",confirmPermission:true})).rejects.toThrow();
   }finally{vi.stubEnv("SASKHANDY_SMS_UPGRADE","0");}
  });
+ it("restricts new customer SMS to authorized admins and eligible unique recipients",async()=>{
+  const db=await getDb(),phone="+13065550195",admin=caller(5,"admin").smsAdmin;
+  const payload={userId:1,phone,body:"CI service message",confirmPermission:true as const};
+  vi.stubEnv("SASKHANDY_SMS_UPGRADE","1");
+  try{
+   await db.update(users).set({phoneNumber:phone,smsConsent:true}).where(eq(users.id,1));
+   await expect(caller(1).smsAdmin.recipients({search:"CI homeowner"})).rejects.toThrow();
+   await expect(caller(1).smsAdmin.compose(payload)).rejects.toThrow();
+   expect(await admin.recipients({search:"CI homeowner"})).toEqual([expect.objectContaining({id:1,phone,blocked:null})]);
+   await expect(admin.compose({...payload,phone:"+13065550194"})).rejects.toThrow();
+   await db.update(users).set({phoneNumber:phone,smsConsent:true}).where(eq(users.id,2));
+   expect((await admin.recipients({search:"CI homeowner"}))[0].blocked).toBeTruthy();
+   await expect(admin.compose(payload)).rejects.toThrow();
+   await db.update(users).set({phoneNumber:null,smsConsent:false}).where(eq(users.id,2));
+   await db.update(users).set({smsConsent:false}).where(eq(users.id,1));
+   await expect(admin.compose(payload)).rejects.toThrow();
+   expect((await admin.recipients({search:"CI homeowner"}))[0].blocked).toBeTruthy();
+   await db.update(users).set({smsConsent:true}).where(eq(users.id,1));
+   await receiveSms({From:phone,MessageSid:"SM"+"9".repeat(32),Body:"STOP"});
+   await expect(admin.compose(payload)).rejects.toThrow();
+   expect((await admin.recipients({search:"CI homeowner"}))[0].blocked).toBeTruthy();
+  }finally{
+   await db.update(users).set({phoneNumber:null,smsConsent:false,smsOptedOutAt:null}).where(eq(users.id,1));
+   await db.update(users).set({phoneNumber:null,smsConsent:false}).where(eq(users.id,2));
+   vi.stubEnv("SASKHANDY_SMS_UPGRADE","0");
+  }
+ });
  it("groups SMS by phone, keeps unread counts and scopes read updates to shown messages",async()=>{
   const db=await getDb(),phone="+13065550197",other="+13065550196";
   vi.stubEnv("SASKHANDY_SMS_UPGRADE","1");
