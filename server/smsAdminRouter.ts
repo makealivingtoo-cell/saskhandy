@@ -5,7 +5,7 @@ import {router,adminProcedure} from "./_core/trpc";
 import {getDb} from "./db";
 import {smsMessages,communicationEvents,users} from "../drizzle/schema";
 import {smsUpgradeEnabled,matchingSmsAccounts,isSmsSuppressed} from "./smsLedger";
-import {sendTransactionalSms} from "./sms";
+import {sendTransactionalSms,normalizePhoneNumber} from "./sms";
 const unreadCondition=and(eq(smsMessages.direction,"inbound"),isNull(smsMessages.readAt))!;
 const failedCondition=and(eq(smsMessages.direction,"outbound"),inArray(smsMessages.status,["failed","undelivered","canceled"]))!;
 const exceptionCondition=or(eq(communicationEvents.status,"failed"),eq(communicationEvents.status,"claimed"))!;
@@ -23,6 +23,28 @@ async function summaryCounts(){
 function requireEnabled(){if(!smsUpgradeEnabled())throw new TRPCError({code:"PRECONDITION_FAILED",message:"SMS inbox is disabled."});}
 export const smsAdminRouter=router({
  enabled:adminProcedure.query(()=>smsUpgradeEnabled()),
+ recipients:adminProcedure.input(z.object({search:z.string().trim().min(2).max(100)})).query(async({input})=>{
+  requireEnabled();const db=await getDb();
+  // Literal substring search, not a user-controlled LIKE pattern.
+  const rows=await db.select({id:users.id,name:users.name,phoneNumber:users.phoneNumber,userType:users.userType,smsConsent:users.smsConsent,smsOptedOutAt:users.smsOptedOutAt}).from(users)
+   .where(and(eq(users.role,"user"),sql`locate(lower(${input.search}), lower(${users.name})) > 0`)).orderBy(users.name,users.id).limit(20);
+  return Promise.all(rows.map(async row=>{
+   const phone=normalizePhoneNumber(row.phoneNumber);
+   const blocked=!phone?"No valid phone number.":!row.smsConsent||row.smsOptedOutAt?"SMS consent missing or withdrawn.":await isSmsSuppressed(phone)?"Number opted out.":(await matchingSmsAccounts(phone)).length!==1?"Number not uniquely associated with an account.":null;
+   return {id:row.id,name:row.name,userType:row.userType,phone,blocked};
+  }));
+ }),
+ compose:adminProcedure.input(z.object({userId:z.number().int().positive(),phone:phoneInput,body:z.string().trim().min(1).max(480),confirmPermission:z.literal(true)})).mutation(async({input,ctx})=>{
+  requireEnabled();const db=await getDb();
+  const [user]=await db.select({id:users.id,phoneNumber:users.phoneNumber,smsConsent:users.smsConsent,smsOptedOutAt:users.smsOptedOutAt}).from(users).where(and(eq(users.id,input.userId),eq(users.role,"user"))).limit(1);
+  const phone=normalizePhoneNumber(user?.phoneNumber);
+  if(!user||!phone||phone!==input.phone||!user.smsConsent||user.smsOptedOutAt||await isSmsSuppressed(phone))throw new TRPCError({code:"BAD_REQUEST",message:"Recipient unavailable or SMS consent missing. Search again."});
+  const matches=await matchingSmsAccounts(phone);
+  if(matches.length!==1||matches[0].id!==user.id||!matches[0].smsConsent||matches[0].smsOptedOutAt)throw new TRPCError({code:"BAD_REQUEST",message:"Recipient or consent could not be verified."});
+  const sent=await sendTransactionalSms({label:"admin customer service",user:{...user,phoneNumber:phone},body:"SaskHandy: "+input.body,adminId:ctx.user.id,interactive:true});
+  if(!sent)throw new TRPCError({code:"PRECONDITION_FAILED",message:"SMS was not accepted."});
+  return {success:true,phone};
+ }),
  summary:adminProcedure.query(async()=>{requireEnabled();return summaryCounts();}),
  conversations:adminProcedure.input(z.object({filter:z.enum(["all","unread","failed"]).default("all"),search:z.string().trim().max(30).default(""),page:pageInput})).query(async({input})=>{
   requireEnabled();const db=await getDb(),size=25;
