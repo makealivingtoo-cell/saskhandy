@@ -48,6 +48,10 @@ export function JobChat({
     ? { jobId, bidId, includeJobThread }
     : { jobId, includeJobThread };
 
+  const contactPolicy = trpc.messages.contactPolicy.useQuery({jobId,bidId},{refetchInterval:15000,refetchOnWindowFocus:true,retry:false});
+  const canShare=contactPolicy.data?.canShare===true;
+  const bookingContactEnabled=contactPolicy.data?.enabled===true;
+
   const messagesQuery = trpc.messages.getForJob.useQuery(queryInput, {
     refetchInterval: 4000,
     refetchOnWindowFocus: true,
@@ -155,9 +159,9 @@ export function JobChat({
     const content = message.trim();
     if (!content) return;
 
-    if (containsRestrictedContactInfo(content)) {
+    if (!canShare && containsRestrictedContactInfo(content)) {
       toast.error(
-        "Please keep contact details and payment communication inside SaskHandy for safety and payment protection."
+        bookingContactEnabled ? "Contact details unlock in the accepted quote chat after payment is secured. Review the job to continue." : "Please keep contact details and payment communication inside SaskHandy for safety and payment protection."
       );
       return;
     }
@@ -214,6 +218,16 @@ export function JobChat({
           <p className="text-[11px] leading-relaxed text-muted-foreground mt-0.5">
             {coordinationCopy.body}
           </p>
+        </div>
+      )}
+
+      {bookingContactEnabled && (
+        <div className="border-b bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
+          {canShare ? <><strong className="text-foreground">Contact sharing unlocked.</strong> Share your own phone number or the job address here only if needed for the visit. The accepted quote participants can see these messages. Keep payment on SaskHandy.
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button type="button" className="rounded border bg-white px-2 py-1" onClick={()=>{setMessage("My phone number is: ");composerRef.current?.focus();}}>Share phone number</button>
+            {!isHandyman&&<button type="button" className="rounded border bg-white px-2 py-1" onClick={()=>{setMessage("The job address is: ");composerRef.current?.focus();}}>Share job address</button>}
+          </div></> : <><strong className="text-foreground">Contact sharing is locked.</strong> Agree on scope and availability here, then accept the quote and complete secure payment to unlock private contact sharing. <a className="underline" href={isHandyman?"/handyman/jobs/"+jobId:"/jobs/"+jobId}>View job</a></>}
         </div>
       )}
 
@@ -357,7 +371,7 @@ export function JobChat({
         {!compact && (
           <div className="mt-1.5 flex items-center gap-1.5 px-1 text-[10px] text-muted-foreground">
             <Shield className="h-3 w-3 shrink-0 text-primary/70" />
-            <span>Keep job communication on SaskHandy for protection.</span>
+            <span>Keep job communication and payments on SaskHandy for protection.</span>
           </div>
         )}
       </div>
