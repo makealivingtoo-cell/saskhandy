@@ -2,8 +2,8 @@ import {smsUpgradeEnabled,claimCommunication,finishCommunication,releaseCommunic
 import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
 import {getDb} from "./db";
-import {payments as bookingPayments, notifications as bookingNotifications} from "../drizzle/schema";
-import {and,eq} from "drizzle-orm";
+import {payments as bookingPayments, notifications as bookingNotifications, jobs as bookingJobs, bids as bookingBids, jobAppointments as bookingAppointments} from "../drizzle/schema";
+import {and,eq,lte,gt,isNull,or,sql,asc} from "drizzle-orm";
 import {serviceWorkflowsRouter,acceptMarketplaceQuote} from "./serviceWorkflows";
 import { refundRouter,finalizeSecuredJob,openJobDispute } from "./refundRouter";
 import { ensureDirectRequest,localPriceGuidance } from "./directRequests";
@@ -3443,6 +3443,19 @@ const notificationsRouter = router({
 });
 
 const adminRouter = router({
+  bookingAttention: protectedProcedure.query(async({ctx})=>{
+    if(ctx.user.role!=="admin")throw new TRPCError({code:"FORBIDDEN"});
+    if(process.env.SASKHANDY_BOOKING_CONTACT!=="1")return {enabled:false,rows:[]};
+    const db=await getDb(),now=new Date(),cutoff=new Date(now.getTime()-86400000);
+    const fields={jobId:bookingJobs.id,title:bookingJobs.title,status:bookingJobs.status};
+    const [quotes,payment]=await Promise.all([
+      db.select(fields).from(bookingJobs).where(and(eq(bookingJobs.status,"open"),or(isNull(bookingJobs.expiresAt),gt(bookingJobs.expiresAt,now)),sql`EXISTS (SELECT 1 FROM ${bookingBids} WHERE ${bookingBids.jobId}=${bookingJobs.id} AND ${bookingBids.status}='pending' AND ${bookingBids.createdAt}<=${cutoff})`)).orderBy(asc(bookingJobs.createdAt)).limit(25),
+      db.select(fields).from(bookingJobs).innerJoin(bookingBids,eq(bookingBids.id,bookingJobs.selectedBidId)).where(and(eq(bookingJobs.status,"awaiting_payment"),eq(bookingBids.jobId,bookingJobs.id),eq(bookingBids.status,"accepted"),lte(bookingBids.updatedAt,cutoff))).orderBy(asc(bookingBids.updatedAt)).limit(25)
+    ]);
+    const appointments=process.env.SASKHANDY_V2_APPOINTMENTS==="1"?await db.select({...fields,endAt:bookingAppointments.endAt}).from(bookingJobs).innerJoin(bookingAppointments,eq(bookingAppointments.jobId,bookingJobs.id)).where(and(eq(bookingJobs.status,"in_progress"),eq(bookingAppointments.status,"confirmed"),eq(bookingAppointments.homeownerId,bookingJobs.homeownerId),eq(bookingAppointments.handymanId,bookingJobs.selectedHandymanId),lte(bookingAppointments.endAt,cutoff))).orderBy(asc(bookingAppointments.endAt)).limit(25):[];
+    return {enabled:true,rows:[...quotes.map(j=>({...j,reason:"Quote awaiting decision (24h+)"})),...payment.map(j=>({...j,reason:"Accepted quote awaiting payment (24h+)"})),...appointments.map(j=>({jobId:j.jobId,title:j.title,status:j.status,reason:"Appointment ended 24h+ ago; job still in progress"}))]};
+  }),
+
   matchingHealth: protectedProcedure.query(async ({ctx})=>{
     if(ctx.user.role!=="admin")throw new TRPCError({code:"FORBIDDEN"});
     return matchingEnabled()?getMatchingHealth():null;
