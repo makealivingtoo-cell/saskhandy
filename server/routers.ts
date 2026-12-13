@@ -3000,7 +3000,20 @@ const disputesRouter = router({
     }),
 });
 
+// Contact sharing is opt-in and confined to the accepted quote conversation.
+const offPlatformPaymentPattern = /(?:e[\s-]?transfer|etransfer|cash\s+only|pay\s+(?:in\s+)?cash|outside\s+saskhandy|paypal|venmo|cash\s*app)/i;
+async function canShareBookingContact(job: NonNullable<Awaited<ReturnType<typeof getJobById>>>, actorId:number, bidId?:number) {
+  if (process.env.SASKHANDY_BOOKING_CONTACT !== "1" || job.status !== "in_progress" || !job.selectedBidId || !job.selectedHandymanId || bidId !== job.selectedBidId || ![job.homeownerId,job.selectedHandymanId].includes(actorId)) return false;
+  const [bid,payment] = await Promise.all([getBidById(bidId),getPaymentByJob(job.id)]);
+  return !!(bid && bid.jobId===job.id && bid.status==="accepted" && bid.handymanId===job.selectedHandymanId && payment && payment.status==="pending" && payment.stripePaymentIntentId && payment.homeownerId===job.homeownerId && payment.handymanId===job.selectedHandymanId && Number(payment.amount)===Number(bid.bidAmount));
+}
+
 const messagesRouter = router({
+  contactPolicy: protectedProcedure.input(z.object({jobId:z.number().int().positive(),bidId:z.number().int().positive().optional()})).query(async({ctx,input})=>{
+    const job=await getJobById(input.jobId);
+    if(!job||!canSeeDirectedJob(job,ctx.user))throw new TRPCError({code:"NOT_FOUND"});
+    return {enabled:process.env.SASKHANDY_BOOKING_CONTACT==="1",canShare:await canShareBookingContact(job,ctx.user.id,input.bidId)};
+  }),
   getInbox: protectedProcedure.query(async ({ ctx }) => {
     const isHandyman = ctx.user.userType === "handyman";
     const allJobs = isHandyman
@@ -3086,10 +3099,6 @@ const messagesRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Job not found." });
       }
 
-      if (containsRestrictedContactInfo(input.content)) {
-        throwRestrictedContactError();
-      }
-
       let recipientUserId: number | null | undefined = null;
 
       if (input.bidId) {
@@ -3128,6 +3137,12 @@ const messagesRouter = router({
         }
 
         recipientUserId = isHomeowner ? job.selectedHandymanId : job.homeownerId;
+      }
+
+      const shareEnabled=process.env.SASKHANDY_BOOKING_CONTACT==="1";
+      if ((shareEnabled && offPlatformPaymentPattern.test(input.content)) || (containsRestrictedContactInfo(input.content) && !await canShareBookingContact(job,ctx.user.id,input.bidId))) {
+        if(!shareEnabled)throwRestrictedContactError();
+        throw new TRPCError({code:"BAD_REQUEST",message:offPlatformPaymentPattern.test(input.content)?"Keep all job payments on SaskHandy.":"Contact details can be shared in the accepted quote conversation after payment is secured. Review the job to accept the quote or complete payment."});
       }
 
       if (job.status === "open" && job.homeownerId === ctx.user.id) {
@@ -3214,7 +3229,7 @@ const messagesRouter = router({
 
         const bidMessages = await getMessagesForBid(input.jobId, input.bidId);
 
-        if (input.includeJobThread) {
+        if (input.includeJobThread && (isAdmin || isHomeowner || (job.selectedBidId===bid.id && job.selectedHandymanId===ctx.user.id))) {
           const generalJobMessages = await getMessagesForJob(input.jobId);
           const messageMap = new Map<number, any>();
 
