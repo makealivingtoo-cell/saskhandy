@@ -22,6 +22,28 @@ export function AdminSmsSummary(){
 function Pager({page,more,onChange}:{page:number;more:boolean;onChange:(n:number)=>void}){
  return <div className="flex items-center justify-between gap-2 py-2"><Button size="sm" variant="outline" disabled={page===0} onClick={()=>onChange(page-1)}>Previous</Button><span className="text-xs text-muted-foreground">Page {page+1}</span><Button size="sm" variant="outline" disabled={!more} onClick={()=>onChange(page+1)}>Next</Button></div>;
 }
+function NewCustomerSms({onSent,onClose}:{onSent:(phone:string)=>void;onClose:()=>void}){
+ const [search,setSearch]=useState(""),[submitted,setSubmitted]=useState(""),[recipient,setRecipient]=useState<{id:number;name:string|null;phone:string}|null>(null);
+ const [body,setBody]=useState(""),[permission,setPermission]=useState(false);
+ const recipients=trpc.smsAdmin.recipients.useQuery({search:submitted},{enabled:submitted.length>=2,retry:false});
+ const compose=trpc.smsAdmin.compose.useMutation({onSuccess:r=>{toast.success("SMS accepted by provider.");onSent(r.phone);},onError:()=>toast.error("SMS not confirmed. Check the delivery log before attempting again.")});
+ return <section className="bg-white border rounded-xl p-4 space-y-3">
+  <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">New customer SMS</h2><Button size="sm" variant="outline" disabled={compose.isPending} onClick={onClose}>Close</Button></div>
+  <p className="text-sm text-muted-foreground">Customer service only. Search registered accounts by name. SMS consent is required.</p>
+  <form className="flex gap-2" onSubmit={e=>{e.preventDefault();setRecipient(null);setPermission(false);setSubmitted(search.trim());}}>
+   <input aria-label="Customer name" placeholder="Search customer name" className="min-w-0 flex-1 rounded-md border px-2 py-1 text-sm" maxLength={100} value={search} disabled={compose.isPending} onChange={e=>{setSearch(e.target.value);setRecipient(null);setPermission(false);setSubmitted("");}}/>
+   <Button type="submit" disabled={search.trim().length<2||compose.isPending}>Search</Button>
+  </form>
+  {submitted.length>=2&&<div className="space-y-1 max-h-56 overflow-y-auto">{recipients.isError?<p className="text-sm text-destructive">Customer search unavailable.</p>:recipients.isFetching?<p className="text-sm">Searching…</p>:!recipients.data?.length?<p className="text-sm text-muted-foreground">No matching accounts.</p>:recipients.data.map(r=><button type="button" key={r.id} disabled={!!r.blocked||!r.phone||compose.isPending} aria-pressed={recipient?.id===r.id} onClick={()=>{if(r.phone){setRecipient({id:r.id,name:r.name,phone:r.phone});setPermission(false);}}} className={"w-full text-left border rounded-lg p-2 text-sm disabled:opacity-60 "+(recipient?.id===r.id?"border-primary bg-primary/5":"")}><span className="font-medium">{r.name||"Unnamed account"}</span><span className="block text-xs text-muted-foreground">{r.userType} · Account #{r.id} · {r.phone||"No phone"}</span>{r.blocked&&<span className="block text-xs text-destructive">{r.blocked}</span>}</button>)}</div>}
+  {recipient&&<div className="space-y-2 border-t pt-3">
+   <p className="text-sm font-medium">To: {recipient.name||"Account #"+recipient.id} ({recipient.phone})</p>
+   <p className="text-xs text-muted-foreground">Messages automatically start with SaskHandy:</p>
+   <Textarea aria-label="New customer service SMS" placeholder="Write a customer service message…" value={body} maxLength={480} disabled={compose.isPending} onChange={e=>setBody(e.target.value)}/>
+   <div className="flex items-start justify-between gap-2"><label className="flex items-start gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={permission} disabled={compose.isPending} onChange={e=>setPermission(e.target.checked)}/>I confirm this is an authorized customer-service message to the selected recipient.</label><span className="text-xs text-muted-foreground">{body.length}/480</span></div>
+   <div className="flex justify-end"><Button disabled={!permission||!body.trim()||compose.isPending} onClick={()=>compose.mutate({userId:recipient.id,phone:recipient.phone,body,confirmPermission:true})}>{compose.isPending?"Sending…":"Send SMS"}</Button></div>
+  </div>}
+ </section>;
+}
 export function AdminSmsInbox(){
  const utils=trpc.useUtils();
  const enabled=trpc.smsAdmin.enabled.useQuery(undefined,{retry:false});
@@ -29,7 +51,7 @@ export function AdminSmsInbox(){
  const summary=trpc.smsAdmin.summary.useQuery(undefined,{enabled:active,refetchInterval:30000,retry:false});
  const [filter,setFilter]=useState<Filter>("all"),[search,setSearch]=useState(""),[appliedSearch,setAppliedSearch]=useState(""),[page,setPage]=useState(0);
  const [selected,setSelected]=useState<string|null>(null),[threadPage,setThreadPage]=useState(0),[body,setBody]=useState(""),[permission,setPermission]=useState(false);
- const [showThread,setShowThread]=useState(false);
+ const [showThread,setShowThread]=useState(false),[showComposer,setShowComposer]=useState(false);
  const conversations=trpc.smsAdmin.conversations.useQuery({filter:filter==="exceptions"?"all":filter,search:appliedSearch,page},{enabled:active&&filter!=="exceptions",refetchInterval:30000,retry:false});
  const thread=trpc.smsAdmin.thread.useQuery({phone:selected??"+10000000000",page:threadPage},{enabled:active&&!!selected&&filter!=="exceptions",refetchInterval:15000,retry:false});
  const exceptions=trpc.smsAdmin.exceptions.useQuery({page},{enabled:active&&filter==="exceptions",refetchInterval:30000,retry:false});
@@ -44,6 +66,8 @@ export function AdminSmsInbox(){
  const replyId=thread.data?.replyId;
  return <div className="space-y-4">
   <div className="flex flex-wrap items-center justify-between gap-2"><Button asChild variant="outline" size="sm"><Link href="/admin"><ArrowLeft className="w-4 h-4 mr-1"/>Admin overview</Link></Button><Button variant="outline" size="sm" onClick={refresh}><RefreshCw className="w-4 h-4 mr-1"/>Refresh</Button></div>
+  <div className="flex justify-end"><Button disabled={reply.isPending||showComposer} onClick={()=>setShowComposer(true)}>New SMS</Button></div>
+  {showComposer&&<NewCustomerSms onClose={()=>setShowComposer(false)} onSent={phone=>{setShowComposer(false);changeFilter("all");select(phone);refresh();}}/>}
   <div className="flex flex-wrap gap-2" aria-label="SMS filters">{([{key:"all",label:"All conversations"},{key:"unread",label:"Unread",n:summary.data?.unread},{key:"failed",label:"Failed deliveries",n:summary.data?.failed},{key:"exceptions",label:"Workflow exceptions",n:summary.data?.exceptions}] as {key:Filter;label:string;n?:number}[]).map(t=><Button key={t.key} size="sm" variant={filter===t.key?"default":"outline"} aria-pressed={filter===t.key} onClick={()=>changeFilter(t.key)}>{t.label}{t.n!==undefined?" ("+t.n+")":""}</Button>)}</div>
   {filter==="exceptions"?<section className="bg-white border rounded-xl p-4 space-y-3"><h2 className="font-semibold">Workflow exceptions</h2><p className="text-sm text-muted-foreground">Failed and unresolved attempts. Check provider logs before retrying.</p>{exceptions.isError?<p className="text-destructive text-sm">Exceptions could not be loaded.</p>:exceptions.isLoading?<p className="text-sm">Loading…</p>:exceptions.data?.rows.length?exceptions.data.rows.map(e=><div className="border-b py-2 text-sm break-words" key={e.eventKey}>{e.eventKey} · {e.status} · {when(e.createdAt)}</div>):<p className="text-sm text-muted-foreground">No exceptions.</p>}<Pager page={page} more={!!exceptions.data?.hasMore} onChange={setPage}/></section>:
   <div className="grid lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)] gap-4 items-start">
@@ -65,7 +89,7 @@ export function AdminSmsInbox(){
       {[...(thread.data?.rows??[])].reverse().map(r=><div key={r.id} className={"flex "+(r.direction==="outbound"?"justify-end":"justify-start")}><div className={"max-w-[90%] sm:max-w-[78%] rounded-xl px-3 py-2 text-sm border "+(r.direction==="outbound"?"bg-primary/10 border-primary/15":"bg-white border-border/70")}><p className="whitespace-pre-wrap break-words">{r.body}</p><div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground"><span>{when(r.createdAt)}</span><span className={["failed","undelivered","canceled"].includes(r.status)?"text-destructive":""}>{r.status}{r.errorCode?" ("+r.errorCode+")":""}</span>{r.direction==="inbound"&&!r.readAt&&<span className="font-medium text-primary">Unread</span>}<span>{r.label}</span></div></div></div>)}
      </div>
      <div className="px-4 border-t"><Pager page={threadPage} more={!!thread.data?.hasMore} onChange={setThreadPage}/></div>
-     <div className="border-t p-4 space-y-2">{thread.data?.blocked?<p className="text-sm text-muted-foreground">{thread.data.blocked}</p>:replyId?<><Textarea aria-label="Customer service reply" value={body} maxLength={480} onChange={e=>setBody(e.target.value)} placeholder="Write a customer service reply…" disabled={reply.isPending}/><div className="flex items-start justify-between gap-2"><label className="flex items-start gap-2 text-xs text-muted-foreground"><input className="mt-0.5" type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} disabled={reply.isPending}/>I have permission to reply to this customer request.</label><span className="text-xs text-muted-foreground">{body.length}/480</span></div><div className="flex justify-end"><Button disabled={!body.trim()||!permission||reply.isPending} onClick={()=>reply.mutate({id:replyId,body,confirmPermission:true})}>{reply.isPending?"Sending…":"Send SMS"}</Button></div></>:null}</div>
+     <div className="border-t p-4 space-y-2">{thread.data?.blocked?<p className="text-sm text-muted-foreground">{thread.data.blocked}</p>:replyId?<><Textarea aria-label="Customer service reply" value={body} maxLength={480} onChange={e=>setBody(e.target.value)} placeholder="Write a customer service reply…" disabled={reply.isPending}/><div className="flex items-start justify-between gap-2"><label className="flex items-start gap-2 text-xs text-muted-foreground"><input className="mt-0.5" type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} disabled={reply.isPending}/>I have permission to reply to this customer request.</label><span className="text-xs text-muted-foreground">{body.length}/480</span></div><div className="flex justify-end"><Button disabled={!body.trim()||!permission||reply.isPending||showComposer} onClick={()=>reply.mutate({id:replyId,body,confirmPermission:true})}>{reply.isPending?"Sending…":"Send SMS"}</Button></div></>:null}</div>
     </>}
    </section>
   </div>}
