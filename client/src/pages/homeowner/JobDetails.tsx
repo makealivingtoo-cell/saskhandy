@@ -834,9 +834,9 @@ export default function JobDetails() {
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {isAwaitingPayment
-                    ? "One step left before the job can start."
+                    ? "Your quote is accepted, but the booking is not secured yet. Complete payment before work starts."
                     : isInProgress
-                      ? "Payment is secured. Coordinate the work with your handyman."
+                      ? "Payment is secured. Confirm the visit time and share necessary access details privately with your chosen handyman."
                       : isCompleted
                         ? "This job is complete."
                         : "Keep everything for this job in one place."}
@@ -889,9 +889,8 @@ export default function JobDetails() {
                   </h3>
                 </div>
                 <p className="text-sm text-amber-800 leading-relaxed">
-                  You chose {acceptedBid.handymanName ?? "this handyman"} for $
-                  {acceptedBid.bidAmount}. Payment must be secured before work
-                  begins.
+                  You accepted the quote from {acceptedBid.handymanName ?? "this handyman"} for $
+                  {acceptedBid.bidAmount}. Agree on availability in chat, then complete secure payment before the visit or work begins. An agreed time in chat alone does not secure the booking.
                 </p>
               </div>
 
