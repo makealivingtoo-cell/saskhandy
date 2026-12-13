@@ -1,6 +1,9 @@
 import {smsUpgradeEnabled,claimCommunication,finishCommunication,releaseCommunication} from "./smsLedger";
 import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
+import {getDb} from "./db";
+import {payments as bookingPayments, notifications as bookingNotifications} from "../drizzle/schema";
+import {and,eq} from "drizzle-orm";
 import {serviceWorkflowsRouter,acceptMarketplaceQuote} from "./serviceWorkflows";
 import { refundRouter,finalizeSecuredJob,openJobDispute } from "./refundRouter";
 import { ensureDirectRequest,localPriceGuidance } from "./directRequests";
@@ -3004,7 +3007,10 @@ const disputesRouter = router({
 const offPlatformPaymentPattern = /(?:e[\s-]?transfer|etransfer|cash\s+only|pay\s+(?:in\s+)?cash|outside\s+saskhandy|paypal|venmo|cash\s*app)/i;
 async function canShareBookingContact(job: NonNullable<Awaited<ReturnType<typeof getJobById>>>, actorId:number, bidId?:number) {
   if (process.env.SASKHANDY_BOOKING_CONTACT !== "1" || job.status !== "in_progress" || !job.selectedBidId || !job.selectedHandymanId || bidId !== job.selectedBidId || ![job.homeownerId,job.selectedHandymanId].includes(actorId)) return false;
-  const [bid,payment] = await Promise.all([getBidById(bidId),getPaymentByJob(job.id)]);
+  const db=await getDb();
+  const [bid, paymentRows, confirmation] = await Promise.all([getBidById(bidId),db.select().from(bookingPayments).where(eq(bookingPayments.jobId,job.id)).limit(2),db.select({id:bookingNotifications.id}).from(bookingNotifications).where(and(eq(bookingNotifications.userId,job.selectedHandymanId),eq(bookingNotifications.type,"payment_received"),eq(bookingNotifications.link,"/handyman/jobs/"+job.id))).limit(1)]);
+  if(paymentRows.length!==1 || !confirmation.length)return false;
+  const payment=paymentRows[0];
   return !!(bid && bid.jobId===job.id && bid.status==="accepted" && bid.handymanId===job.selectedHandymanId && payment && payment.status==="pending" && payment.stripePaymentIntentId && payment.homeownerId===job.homeownerId && payment.handymanId===job.selectedHandymanId && Number(payment.amount)===Number(bid.bidAmount));
 }
 
@@ -3140,7 +3146,8 @@ const messagesRouter = router({
       }
 
       const shareEnabled=process.env.SASKHANDY_BOOKING_CONTACT==="1";
-      if ((shareEnabled && offPlatformPaymentPattern.test(input.content)) || (containsRestrictedContactInfo(input.content) && !await canShareBookingContact(job,ctx.user.id,input.bidId))) {
+      const explicitVisitDetails=/\b(?:job address|street address|home address|my address|address is|postal code)\b/i.test(input.content);
+      if ((shareEnabled && offPlatformPaymentPattern.test(input.content)) || ((containsRestrictedContactInfo(input.content) || (shareEnabled && explicitVisitDetails)) && !await canShareBookingContact(job,ctx.user.id,input.bidId))) {
         if(!shareEnabled)throwRestrictedContactError();
         throw new TRPCError({code:"BAD_REQUEST",message:offPlatformPaymentPattern.test(input.content)?"Keep all job payments on SaskHandy.":"Contact details can be shared in the accepted quote conversation after payment is secured. Review the job to accept the quote or complete payment."});
       }
