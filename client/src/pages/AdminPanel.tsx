@@ -47,6 +47,7 @@ function parseCategories(categories?: string | null): string[] {
 
 export default function AdminPanel() {
   const { user, isAuthenticated } = useAuth();
+  const bookingAttention=trpc.admin.bookingAttention.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const matchHealth=trpc.admin.matchingHealth.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const bookingExceptions=trpc.instantBooking.adminExceptions.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const riskQueue=trpc.serviceWorkflows.riskQueue.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
@@ -450,6 +451,11 @@ export default function AdminPanel() {
         </div>
 
         <AdminSmsSummary/>
+        {bookingAttention.isError?<p className="text-sm text-destructive">Booking attention queue unavailable.</p>:bookingAttention.data?.enabled&&<section className="bg-white rounded-xl border border-border/60 p-5 space-y-2">
+          <h2 className="font-semibold">Bookings needing attention</h2>
+          <p className="text-sm text-muted-foreground">Review signals only. Nothing is cancelled, charged or sent automatically by this queue. Up to 25 jobs per reason.</p>
+          {bookingAttention.data.rows.length?bookingAttention.data.rows.map(j=><div key={j.jobId+":"+j.reason} className="border-t pt-2 text-sm"><span className="font-medium">Job #{j.jobId} · {j.title}</span><p className="text-xs text-muted-foreground">{j.reason}</p></div>):<p className="text-sm text-muted-foreground">No matching stalled bookings.</p>}
+        </section>}
         <section className="bg-white rounded-xl border border-border/60 p-5"><h2 className="font-semibold">Expired checkout exceptions</h2>{bookingExceptions.isError?<p className="text-sm text-destructive">Checkout queue unavailable.</p>:bookingExceptions.data?.length?bookingExceptions.data.map(x=><p key={x.jobId} className="mt-2 text-sm"><a className="text-primary underline" href={"/jobs/"+x.jobId}>Job #{x.jobId}</a> · {x.checkoutStartedAt?"Checkout needs reconciliation":"Hold cleanup overdue"}</p>):<p className="text-sm text-muted-foreground">No expired checkout exceptions to display.</p>}</section>
         <section className="bg-white rounded-xl border border-border/60 p-5"><h2 className="font-semibold">Refund settlements</h2>{refundQueue.isError?<p className="text-sm text-destructive">Refund queue unavailable.</p>:refundQueue.data?.length?refundQueue.data.map(c=><div key={c.jobId} className="mt-2 text-sm"><a href={"/jobs/"+c.jobId} className="text-primary underline">Job #{c.jobId}</a> · ${c.amount} CAD · {c.status.replaceAll("_"," ")}</div>):<p className="text-sm text-muted-foreground">No pending refund exceptions to display.</p>}</section>
         <section className="bg-white rounded-xl border border-border/60 p-5"><h2 className="font-semibold">Quote risk review</h2><p className="text-sm text-muted-foreground">Unusually high quotes or quotes far above a stated budget. These are review signals, not proof of fraud.</p>{riskQueue.isError?<p className="text-sm text-destructive">Risk queue unavailable.</p>:riskQueue.data?.map(x=><p key={x.bidId} className="text-sm mt-2">Job #{x.jobId} · Quote #{x.bidId} · ${x.amount} CAD</p>)}</section>
