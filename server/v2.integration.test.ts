@@ -255,6 +255,35 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
   expect((await caller(3).serviceWorkflows.recurring()).plans).toHaveLength(0);
   await caller(1).serviceWorkflows.setPlanStatus({id:plan.id,status:"paused"});await db.update(recurringRequests).set({nextRunAt:new Date(Date.now()-1000)}).where(eq(recurringRequests.id,plan.id));await checkRecurringRequests(new Date());expect((await caller(1).serviceWorkflows.recurring()).plans[0].lastJobId).toBe(result.lastJobId);
  });
+ it("unlocks visit contact only for the paid selected quote and preserves payment restrictions",async()=>{
+  const db=await getDb(),jobId=await createJob({...jobData,status:"awaiting_payment",selectedHandymanId:2});
+  const [accepted]=await db.insert(bids).values({jobId,handymanId:2,bidAmount:"100.00",status:"accepted"});
+  const [rejected]=await db.insert(bids).values({jobId,handymanId:4,bidAmount:"110.00",status:"rejected"});
+  const bidId=Number(accepted.insertId),otherBidId=Number(rejected.insertId);
+  await db.update(jobs).set({selectedBidId:bidId}).where(eq(jobs.id,jobId));
+  await db.insert(payments).values({jobId,homeownerId:1,handymanId:2,amount:"100.00",platformFee:"20.00",handymanPayout:"80.00",status:"pending",stripePaymentIntentId:"pi_ci_contact"});
+  const input={jobId,bidId},owner=caller(1),pro=caller(2,"handyman"),other=caller(4,"handyman");
+  vi.stubEnv("SASKHANDY_BOOKING_CONTACT","1");
+  try{
+   expect((await owner.messages.contactPolicy(input)).canShare).toBe(false);
+   await expect(owner.messages.create({...input,content:"My phone number is 306-555-0100"})).rejects.toThrow();
+   await expect(owner.messages.create({...input,content:"The job address is 10 Test Street"})).rejects.toThrow();
+   expect(await reconcilePayment({id:"pi_ci_contact",amount:10000,amount_received:10000,currency:"cad",status:"succeeded",metadata:{jobId:String(jobId),homeownerId:"1",handymanId:"2"}})).toBe("applied");
+   expect((await owner.messages.contactPolicy(input)).canShare).toBe(true);
+   expect((await pro.messages.contactPolicy(input)).canShare).toBe(true);
+   expect((await other.messages.contactPolicy({jobId,bidId:otherBidId})).canShare).toBe(false);
+   await expect(other.messages.create({jobId,bidId:otherBidId,content:"My phone number is 306-555-0101"})).rejects.toThrow();
+   await expect(owner.messages.create({...input,content:"Please pay cash"})).rejects.toThrow();
+   await owner.messages.create({...input,content:"The job address is 10 Test Street"});
+   expect((await pro.messages.getForJob(input)).some(m=>m.content==="The job address is 10 Test Street")).toBe(true);
+   expect((await other.messages.getForJob({jobId,bidId:otherBidId,includeJobThread:true})).some(m=>m.content.includes("10 Test Street"))).toBe(false);
+   await db.update(jobs).set({status:"disputed"}).where(eq(jobs.id,jobId));
+   expect((await owner.messages.contactPolicy(input)).canShare).toBe(false);
+   await expect(owner.messages.create({...input,content:"My phone number is 306-555-0100"})).rejects.toThrow();
+   await expect(owner.admin.bookingAttention()).rejects.toThrow();
+   expect((await caller(5,"admin").admin.bookingAttention()).enabled).toBe(true);
+  }finally{vi.stubEnv("SASKHANDY_BOOKING_CONTACT","0");}
+ });
  it("allows missed appointment reports only after an assigned appointment",async()=>{
   const db=await getDb(),jobId=await createJob({...jobData,status:"in_progress",selectedHandymanId:2});
   await db.insert(jobAppointments).values({jobId,homeownerId:1,handymanId:2,status:"confirmed",startAt:new Date(Date.now()-7200000),endAt:new Date(Date.now()-3600000)});
