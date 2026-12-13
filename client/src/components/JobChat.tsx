@@ -174,7 +174,7 @@ export function JobChat({
   };
 
   return (
-    <div
+    <div data-clarity-mask="true"
       className={cn(
         "bg-white rounded-2xl border border-border/60 shadow-sm overflow-hidden",
         compact ? "h-full min-h-0 flex flex-col" : "mt-6",
