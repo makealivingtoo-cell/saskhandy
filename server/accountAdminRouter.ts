@@ -22,7 +22,8 @@ export const accountAdminRouter=router({
    const history=await db.select().from(handymanAccountEvents).where(eq(handymanAccountEvents.userId,person.id)).orderBy(desc(handymanAccountEvents.id)).limit(100);
    return {person,status:effectiveAccountStatus(state),state,history};
  }),
- mine:protectedProcedure.query(async({ctx})=>{
+ mine:protectedProcedure.input(z.object({userId:id})).query(async({ctx,input})=>{
+   if(input.userId!==ctx.user.id)throw new TRPCError({code:"FORBIDDEN"});
    if(!accountManagementEnabled()||ctx.user.role==="admin")return {enabled:false,status:"active" as const,notice:null,history:[]};
    const db=await getDb(),state=await accountState(ctx.user.id,db);
    const history=await db.select({id:handymanAccountEvents.id,action:handymanAccountEvents.action,reason:handymanAccountEvents.reason,message:handymanAccountEvents.message,createdAt:handymanAccountEvents.createdAt}).from(handymanAccountEvents).where(and(eq(handymanAccountEvents.userId,ctx.user.id),ne(handymanAccountEvents.action,"note"))).orderBy(desc(handymanAccountEvents.id)).limit(20);

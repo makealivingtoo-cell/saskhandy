@@ -2,7 +2,7 @@ import {trpc} from "@/lib/trpc";
 import {useAuth} from "@/_core/hooks/useAuth";
 export function AccountNotice(){
  const {user}=useAuth();
- const q=trpc.accountManagement.mine.useQuery(undefined,{enabled:!!user&&user.role!=="admin",refetchInterval:30000,refetchOnWindowFocus:true,retry:false});
+ const q=trpc.accountManagement.mine.useQuery({userId:user?.id??0},{enabled:!!user&&user.role!=="admin",refetchInterval:30000,refetchOnWindowFocus:true,retry:false});
  if(!user||user.role==="admin"||!q.data?.enabled)return null;
  const {status,notice,history}=q.data;
  if(!notice&&!history.length)return null;
