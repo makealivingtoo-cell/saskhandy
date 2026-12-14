@@ -204,14 +204,13 @@ export function ClarityPilotBoundary({ children }: { children: ReactNode }) {
   if (leaving) return null;
   return <>
     {children}
-    {eligible && <aside aria-label="Optional website analytics" className={preference === null ? "fixed bottom-3 left-3 right-3 z-[60] mx-auto max-w-lg rounded-lg border bg-background p-3 text-sm shadow-lg" : "fixed bottom-3 left-3 z-[60] rounded-md border bg-background px-3 py-2 text-xs shadow-sm"} data-clarity-mask="true">
-      {preference === null ? <>
-        <p>Help us improve SaskHandy with optional session analytics on public pages. Microsoft Clarity records clicks, scrolling and page interactions. <a href="/privacy" className="underline">Privacy policy</a>.</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className="rounded border px-3 py-2" onClick={() => choose("decline")}>Decline</button>
-          <button type="button" className="rounded border px-3 py-2" onClick={() => choose("allow")}>Allow analytics</button>
-        </div>
-      </> : <button type="button" className="underline" onClick={() => choose(preference === "allow" ? "decline" : "allow")}>{preference === "allow" ? "Disable optional session analytics" : "Enable optional session analytics"}</button>}
+    {eligible && <aside aria-label="Optional website analytics" className="mx-auto max-w-5xl px-4 py-3 text-xs text-muted-foreground" data-clarity-mask="true">
+      <p>Optional Microsoft Clarity session analytics help us improve public pages. <a href="/privacy" className="underline">Privacy policy</a>.</p>
+      <div className="mt-1 flex flex-wrap gap-3">
+        {preference !== "allow" && <button type="button" className="underline" onClick={() => choose("allow")}>Enable optional session analytics</button>}
+        {preference !== "decline" && <button type="button" className="underline" onClick={() => choose("decline")}>{preference === "allow" ? "Disable optional session analytics" : "Decline optional session analytics"}</button>}
+        {preference === "decline" && <span>Session analytics disabled.</span>}
+      </div>
     </aside>}
   </>;
 }
