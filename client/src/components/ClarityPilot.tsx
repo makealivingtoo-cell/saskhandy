@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 
-// Opt-in pilot. Do not enable in production until masking, consent and
-// route-isolation checks have passed in staging.
+// Optional analytics pilot. Automatic cookieless mode requires a separately
+// approved, time-limited release after privacy and route-isolation checks.
 // Fail closed on unknown hosts; staging and production never share a project.
 const projectId = typeof window === "undefined" ? undefined : ({
   "saskhandy.com": "zq1ty501h0",
@@ -11,6 +11,15 @@ const projectId = typeof window === "undefined" ? undefined : ({
   "saskhandy-v2.onrender.com": "zq29w45eqn",
 } as Record<string, string>)[window.location.hostname];
 export const clarityPilotEnabled = import.meta.env.VITE_CLARITY_ENABLED === "true" && Boolean(projectId);
+const pilotStart = Date.parse(import.meta.env.VITE_CLARITY_OPTOUT_START ?? "");
+const pilotEnd = Date.parse(import.meta.env.VITE_CLARITY_OPTOUT_END ?? "");
+// Only activate after an approved launch; unknown or invalid dates fail closed.
+export function clarityOptOutActive(now = Date.now()) {
+  return clarityPilotEnabled && import.meta.env.VITE_CLARITY_OPTOUT_PILOT === "true" &&
+    Number.isFinite(pilotStart) && Number.isFinite(pilotEnd) &&
+    pilotEnd > pilotStart && pilotEnd - pilotStart <= 7 * 24 * 60 * 60 * 1000 &&
+    now >= pilotStart && now < pilotEnd;
+}
 // Explicit allowlist: do not add authenticated, token-bearing or user-content routes here.
 const publicPaths = new Set([
   "/",
@@ -20,7 +29,6 @@ const publicPaths = new Set([
   "/property-maintenance-saskatoon",
   "/house-cleaning-saskatoon",
   "/handyman-jobs-saskatoon",
-  "/handyman-quote-builder",
   "/blog",
   "/saskatchewan-handyman-services",
   "/saskatoon-handyman-services",
@@ -72,7 +80,6 @@ const publicPaths = new Set([
   "/deadbolt-and-door-lock-replacement-saskatoon",
   "/local-handyman-services-saskatoon",
   "/terms",
-  "/privacy",
   "/blog/furniture-assembly-quote-checklist-saskatoon",
   "/blog/how-to-price-handyman-jobs",
   "/blog/winter-home-maintenance-checklist-saskatoon",
@@ -91,9 +98,13 @@ const clarityWindow = () => window as Window & { clarity?: ClarityFn };
 
 function readPreference(): Preference {
   try {
+    if (sessionStorage.getItem(preferenceKey) === "decline") return "decline";
     const value = localStorage.getItem(preferenceKey);
+    // Browser privacy signals take precedence over automatic collection.
+    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+    if (nav.globalPrivacyControl === true || nav.doNotTrack === "1") return "decline";
     return value === "allow" || value === "decline" ? value : null;
-  } catch { return null; }
+  } catch { return "decline"; }
 }
 
 function safePublicUrl(url: URL) {
@@ -150,12 +161,12 @@ function isolateNavigation() {
   };
 }
 
-function loadClarity() {
+function loadClarity(allowCookies: boolean) {
   const w = clarityWindow();
   if (w.clarity || !projectId) return;
   const stub: ClarityFn = (...args) => { (stub.q ??= []).push(args); };
   w.clarity = stub;
-  stub("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+  stub("consentv2", { ad_Storage: "denied", analytics_Storage: allowCookies ? "granted" : "denied" });
   const script = document.createElement("script");
   script.async = true;
   script.src = "https://www.clarity.ms/tag/" + projectId;
@@ -173,6 +184,7 @@ export function ClarityPilotBoundary({ children }: { children: ReactNode }) {
     retry: false, refetchOnWindowFocus: false,
   });
   const eligible = entry.current && publicPaths.has(location) && auth.isSuccess && auth.data === null && window.location.href === originalUrl.current;
+  const automatic = preference === null && clarityOptOutActive();
   const leaving = started.current && (!eligible || !eligibleEntry());
 
   useLayoutEffect(() => {
@@ -187,31 +199,74 @@ export function ClarityPilotBoundary({ children }: { children: ReactNode }) {
   }, [leaving]);
 
   useEffect(() => {
-    if (!eligible || preference !== "allow" || started.current || !eligibleEntry()) return;
-    started.current = true;
-    loadClarity();
-  }, [eligible, preference]);
+    if (!eligible || (preference !== "allow" && !automatic) || started.current || !eligibleEntry()) return;
+    const start = () => {
+      if (started.current || !eligibleEntry() || readPreference() === "decline") return;
+      if (preference !== "allow" && !clarityOptOutActive()) return;
+      started.current = true;
+      loadClarity(preference === "allow");
+    };
+    if (!automatic) { start(); return; }
+    // Give visitors a chance to read the non-blocking notice and opt out first.
+    const timer = window.setTimeout(start, 10000);
+    return () => window.clearTimeout(timer);
+  }, [eligible, preference, automatic]);
+
+  useEffect(() => {
+    if (!automatic) return;
+    // End automatic recording even if a public page is left open at pilot expiry.
+    const timer = window.setTimeout(() => window.location.reload(), Math.max(0, pilotEnd - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [automatic]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== preferenceKey && event.key !== null) return;
+      const next = readPreference();
+      setPreference(next);
+      if (started.current && next !== "allow") window.location.reload();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   function choose(next: Exclude<Preference, null>) {
-    try { localStorage.setItem(preferenceKey, next); } catch { /* no persistent consent */ }
-    setPreference(next);
-    if (next === "decline" && started.current) {
-      clarityWindow().clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+    try {
+      if (next === "decline") sessionStorage.setItem(preferenceKey, "decline");
+      localStorage.setItem(preferenceKey, next);
+      if (next === "allow") sessionStorage.removeItem(preferenceKey);
+    } catch {
+      // If we cannot persist a refusal, leave the recording-eligible page.
+      if (next === "decline") { window.location.replace("/privacy"); return; }
+      return;
+    }
+    const saved = readPreference();
+    setPreference(saved);
+    if (started.current) {
+      if (saved === "decline") {
+        clarityWindow().clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+      }
+      // A fresh document applies the saved setting rather than reusing a tag
+      // initialized in a different consent mode.
       window.location.reload();
     }
   }
 
   if (leaving) return null;
   return <>
+    {eligible && automatic && <aside aria-label="Analytics notice" className="border-b bg-background px-4 py-2 text-sm text-muted-foreground" data-clarity-mask="true">
+      Microsoft Clarity collects optional cookieless page interaction analytics on this public page to improve usability. <button type="button" className="underline" onClick={() => choose("decline")}>Turn off analytics</button>. <a href="/privacy" className="underline">Privacy policy</a>.
+    </aside>}
     {children}
-    {eligible && <aside aria-label="Optional website analytics" className={preference === null ? "fixed bottom-3 left-3 right-3 z-[60] mx-auto max-w-lg rounded-lg border bg-background p-3 text-sm shadow-lg" : "fixed bottom-3 left-3 z-[60] rounded-md border bg-background px-3 py-2 text-xs shadow-sm"} data-clarity-mask="true">
-      {preference === null ? <>
-        <p>Help us improve SaskHandy with optional session analytics on public pages. Microsoft Clarity records clicks, scrolling and page interactions. <a href="/privacy" className="underline">Privacy policy</a>.</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className="rounded border px-3 py-2" onClick={() => choose("decline")}>Decline</button>
-          <button type="button" className="rounded border px-3 py-2" onClick={() => choose("allow")}>Allow analytics</button>
-        </div>
-      </> : <button type="button" className="underline" onClick={() => choose(preference === "allow" ? "decline" : "allow")}>{preference === "allow" ? "Disable optional session analytics" : "Enable optional session analytics"}</button>}
+    {eligible && <aside aria-label="Privacy and analytics settings" className="mx-auto max-w-5xl px-4 py-3 text-sm text-muted-foreground" data-clarity-mask="true">
+      <h2 className="font-medium">Privacy &amp; Analytics Settings</h2>
+      <p>Optional Microsoft Clarity session analytics help us improve public pages. <a href="/privacy" className="underline">Privacy policy</a>.</p>
+      {automatic && <p>Cookieless analytics is enabled by default during our temporary pilot. You can turn it off below.</p>}
+      <div className="mt-1 flex flex-wrap gap-3">
+        {preference !== "allow" && <button type="button" className="underline" onClick={() => choose("allow")}>Allow session analytics with cookies</button>}
+        {preference !== "decline" && <button type="button" className="underline" onClick={() => choose("decline")}>{preference === "allow" || automatic ? "Turn off session analytics" : "Decline optional session analytics"}</button>}
+        {preference === "decline" && <span>Session analytics disabled.</span>}
+      </div>
     </aside>}
   </>;
 }
