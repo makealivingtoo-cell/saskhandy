@@ -429,18 +429,21 @@ export default function PrivacyPage() {
                   you submit the job. Avoid entering sensitive information in a draft on a shared device.
                 </p>
                 <p className="text-muted-foreground">
-                  On public marketing and informational pages, including our homepage, service pages
-                  and guides, we offer optional Microsoft Clarity analytics. If you allow it, Microsoft
-                  may receive device and browser information, page URLs, referral information, clicks,
-                  scrolling and session replay data to help us understand usability, using cookies or
-                  similar technologies. See the <a className="underline" href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a> for information about Microsoft's processing.
+                  On selected public marketing and informational pages, we offer optional Microsoft
+                  Clarity analytics to understand usability. During a disclosed, time-limited pilot,
+                  where permitted, limited cookieless interaction analytics may start automatically
+                  after an inline notice unless you opt out. Microsoft may receive device and browser
+                  information, page URLs, referral information, clicks, scrolling and limited page
+                  interaction recordings. Analytics cookies require your affirmative permission.
+                  Outside the automatic pilot, analytics starts only with your permission. See the <a className="underline" href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a> for information about Microsoft's processing.
                 </p>
                 <p className="text-muted-foreground">
                   We use masking and restrict session recording to selected public pages. Account,
-                  registration, verification, private messages, job details, booking and payment pages
-                  are excluded from this recording implementation. Optional session analytics is not
-                  required to use SaskHandy. You can decline or withdraw your permission through
-                  the analytics control on a participating page. Withdrawal does not automatically
+                  registration, verification, private messages, job details, quote builder, privacy
+                  settings, booking and payment pages are excluded from recording. Optional session
+                  analytics is not required to use SaskHandy. You can turn it off using the inline
+                  notice or Privacy &amp; Analytics Settings at the bottom of a participating page.
+                  Existing refusals are retained. Withdrawal does not automatically
                   remove data previously collected. Contact our privacy officer using the details below
                   to exercise applicable privacy rights.
                 </p>
