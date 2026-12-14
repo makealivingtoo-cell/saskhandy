@@ -240,9 +240,14 @@ export function ClarityPilotBoundary({ children }: { children: ReactNode }) {
       if (next === "decline") { window.location.replace("/privacy"); return; }
       return;
     }
-    setPreference(readPreference());
-    if (next === "decline" && started.current) {
-      clarityWindow().clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+    const saved = readPreference();
+    setPreference(saved);
+    if (started.current) {
+      if (saved === "decline") {
+        clarityWindow().clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+      }
+      // A fresh document applies the saved setting rather than reusing a tag
+      // initialized in a different consent mode.
       window.location.reload();
     }
   }
