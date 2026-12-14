@@ -710,3 +710,26 @@ export const smsCooldowns = mysqlTable("sms_cooldowns",{
  phone:varchar("phone",{length:16}).primaryKey(),
  lastAt:timestamp("lastAt"),
 });
+
+/** Separate tables allow the account-management feature to be activated after migration. */
+export const handymanAccountStates = mysqlTable("handyman_account_states", {
+  userId: int("userId").primaryKey(),
+  status: mysqlEnum("status", ["active","restricted","locked","suspended"]).notNull().default("active"),
+  reason: varchar("reason", {length: 160}).notNull(),
+  message: text("message").notNull(),
+  expiresAt: timestamp("expiresAt"),
+  updatedBy: int("updatedBy").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull().onUpdateNow(),
+});
+export const handymanAccountEvents = mysqlTable("handyman_account_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  adminId: int("adminId").notNull(),
+  action: mysqlEnum("action", ["status","message","warning","note"]).notNull(),
+  previousStatus: mysqlEnum("previousStatus", ["active","restricted","locked","suspended"]).notNull(),
+  status: mysqlEnum("status", ["active","restricted","locked","suspended"]).notNull(),
+  reason: varchar("reason", {length: 160}).notNull(),
+  message: text("message").notNull(),
+  expiresAt: timestamp("expiresAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, t => [index("handyman_account_events_user_idx").on(t.userId,t.id)]);

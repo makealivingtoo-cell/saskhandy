@@ -1,4 +1,5 @@
 import {AdminSmsSummary} from "@/components/AdminSmsInbox";
+import {HandymanAccountManager} from "@/components/HandymanAccountManager";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -2458,7 +2459,8 @@ Insurance Reviewed
                             ? format(new Date(u.lastSignedIn), "MMM d, yyyy h:mm a")
                             : "Never"}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {u.userType==="handyman"&&!isAdminUser&&!isSelf&&<HandymanAccountManager userId={u.id}/>}
                           <Button
                             size="sm"
                             variant="outline"

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import {accountCanAcquireWork} from "./accountAccess";
 import { randomBytes } from "crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql, { type Pool } from "mysql2/promise";
@@ -920,6 +921,7 @@ export async function createReferralJob(
     ) {
       throw new ReferralEligibilityError();
     }
+    if (!await accountCanAcquireWork(data.handymanId,tx)) throw new ReferralEligibilityError();
     const [result] = await tx.insert(referralJobs).values({
       ...data,
       photos: stringifyPhotos(data.photos),
