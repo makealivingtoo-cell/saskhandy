@@ -1,5 +1,6 @@
 import {AdminSmsSummary} from "@/components/AdminSmsInbox";
 import {HandymanAccountManager} from "@/components/HandymanAccountManager";
+import {AdminUserSmsDialog} from "@/components/AdminUserSmsDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -48,6 +49,8 @@ function parseCategories(categories?: string | null): string[] {
 
 export default function AdminPanel() {
   const { user, isAuthenticated } = useAuth();
+  const smsEnabled=trpc.smsAdmin.enabled.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",retry:false,staleTime:60000});
+  const [smsUserId,setSmsUserId]=useState<number|null>(null);
   const bookingAttention=trpc.admin.bookingAttention.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const matchHealth=trpc.admin.matchingHealth.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const bookingExceptions=trpc.instantBooking.adminExceptions.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
@@ -388,6 +391,7 @@ export default function AdminPanel() {
 
   return (
     <AppLayout title="Admin Panel">
+      {smsEnabled.data===true&&smsUserId!==null&&<AdminUserSmsDialog key={smsUserId} userId={smsUserId} onClose={()=>setSmsUserId(null)}/>}
       <div className="space-y-8">
         <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
           {[
@@ -2460,6 +2464,7 @@ Insurance Reviewed
                             : "Never"}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
+                          {smsEnabled.data===true&&!isAdminUser&&!isSelf&&<Button size="sm" variant="outline" className="mr-2" onClick={()=>setSmsUserId(u.id)}>Send SMS</Button>}
                           {u.userType==="handyman"&&!isAdminUser&&!isSelf&&<HandymanAccountManager userId={u.id}/>}
                           <Button
                             size="sm"
