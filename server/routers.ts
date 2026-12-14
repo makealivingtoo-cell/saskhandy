@@ -1,6 +1,9 @@
 import {smsUpgradeEnabled,claimCommunication,finishCommunication,releaseCommunication} from "./smsLedger";
 import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
+import {getDb} from "./db";
+import {payments as bookingPayments, notifications as bookingNotifications, jobs as bookingJobs, bids as bookingBids, jobAppointments as bookingAppointments} from "../drizzle/schema";
+import {and,eq,lte,gt,isNull,or,sql,asc} from "drizzle-orm";
 import {serviceWorkflowsRouter,acceptMarketplaceQuote} from "./serviceWorkflows";
 import { refundRouter,finalizeSecuredJob,openJobDispute } from "./refundRouter";
 import { ensureDirectRequest,localPriceGuidance } from "./directRequests";
@@ -3000,7 +3003,23 @@ const disputesRouter = router({
     }),
 });
 
+// Contact sharing is opt-in and confined to the accepted quote conversation.
+const offPlatformPaymentPattern = /(?:e[\s-]?transfer|etransfer|cash\s+only|pay\s+(?:in\s+)?cash|outside\s+saskhandy|paypal|venmo|cash\s*app)/i;
+async function canShareBookingContact(job: NonNullable<Awaited<ReturnType<typeof getJobById>>>, actorId:number, bidId?:number) {
+  if (process.env.SASKHANDY_BOOKING_CONTACT !== "1" || job.status !== "in_progress" || !job.selectedBidId || !job.selectedHandymanId || bidId !== job.selectedBidId || ![job.homeownerId,job.selectedHandymanId].includes(actorId)) return false;
+  const db=await getDb();
+  const [bid, paymentRows, confirmation] = await Promise.all([getBidById(bidId),db.select().from(bookingPayments).where(eq(bookingPayments.jobId,job.id)).limit(2),db.select({id:bookingNotifications.id}).from(bookingNotifications).where(and(eq(bookingNotifications.userId,job.selectedHandymanId),eq(bookingNotifications.type,"payment_received"),eq(bookingNotifications.link,"/handyman/jobs/"+job.id))).limit(1)]);
+  if(paymentRows.length!==1 || !confirmation.length)return false;
+  const payment=paymentRows[0];
+  return !!(bid && bid.jobId===job.id && bid.status==="accepted" && bid.handymanId===job.selectedHandymanId && payment && payment.status==="pending" && payment.stripePaymentIntentId && payment.homeownerId===job.homeownerId && payment.handymanId===job.selectedHandymanId && Number(payment.amount)===Number(bid.bidAmount));
+}
+
 const messagesRouter = router({
+  contactPolicy: protectedProcedure.input(z.object({jobId:z.number().int().positive(),bidId:z.number().int().positive().optional()})).query(async({ctx,input})=>{
+    const job=await getJobById(input.jobId);
+    if(!job||!canSeeDirectedJob(job,ctx.user))throw new TRPCError({code:"NOT_FOUND"});
+    return {enabled:process.env.SASKHANDY_BOOKING_CONTACT==="1",canShare:await canShareBookingContact(job,ctx.user.id,input.bidId)};
+  }),
   getInbox: protectedProcedure.query(async ({ ctx }) => {
     const isHandyman = ctx.user.userType === "handyman";
     const allJobs = isHandyman
@@ -3086,10 +3105,6 @@ const messagesRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Job not found." });
       }
 
-      if (containsRestrictedContactInfo(input.content)) {
-        throwRestrictedContactError();
-      }
-
       let recipientUserId: number | null | undefined = null;
 
       if (input.bidId) {
@@ -3128,6 +3143,13 @@ const messagesRouter = router({
         }
 
         recipientUserId = isHomeowner ? job.selectedHandymanId : job.homeownerId;
+      }
+
+      const shareEnabled=process.env.SASKHANDY_BOOKING_CONTACT==="1";
+      const explicitVisitDetails=/\b(?:job address|street address|home address|my address|address is|postal code)\b/i.test(input.content);
+      if ((shareEnabled && offPlatformPaymentPattern.test(input.content)) || ((containsRestrictedContactInfo(input.content) || (shareEnabled && explicitVisitDetails)) && !await canShareBookingContact(job,ctx.user.id,input.bidId))) {
+        if(!shareEnabled)throwRestrictedContactError();
+        throw new TRPCError({code:"BAD_REQUEST",message:offPlatformPaymentPattern.test(input.content)?"Keep all job payments on SaskHandy.":"Contact details can be shared in the accepted quote conversation after payment is secured. Review the job to accept the quote or complete payment."});
       }
 
       if (job.status === "open" && job.homeownerId === ctx.user.id) {
@@ -3214,7 +3236,7 @@ const messagesRouter = router({
 
         const bidMessages = await getMessagesForBid(input.jobId, input.bidId);
 
-        if (input.includeJobThread) {
+        if (input.includeJobThread && (isAdmin || isHomeowner || (job.selectedBidId===bid.id && job.selectedHandymanId===ctx.user.id))) {
           const generalJobMessages = await getMessagesForJob(input.jobId);
           const messageMap = new Map<number, any>();
 
@@ -3421,6 +3443,19 @@ const notificationsRouter = router({
 });
 
 const adminRouter = router({
+  bookingAttention: protectedProcedure.query(async({ctx})=>{
+    if(ctx.user.role!=="admin")throw new TRPCError({code:"FORBIDDEN"});
+    if(process.env.SASKHANDY_BOOKING_CONTACT!=="1")return {enabled:false,rows:[]};
+    const db=await getDb(),now=new Date(),cutoff=new Date(now.getTime()-86400000);
+    const fields={jobId:bookingJobs.id,title:bookingJobs.title,status:bookingJobs.status};
+    const [quotes,payment]=await Promise.all([
+      db.select(fields).from(bookingJobs).where(and(eq(bookingJobs.status,"open"),or(isNull(bookingJobs.expiresAt),gt(bookingJobs.expiresAt,now)),sql`EXISTS (SELECT 1 FROM ${bookingBids} WHERE ${bookingBids.jobId}=${bookingJobs.id} AND ${bookingBids.status}='pending' AND ${bookingBids.createdAt}<=${cutoff})`)).orderBy(asc(bookingJobs.createdAt)).limit(25),
+      db.select(fields).from(bookingJobs).innerJoin(bookingBids,eq(bookingBids.id,bookingJobs.selectedBidId)).where(and(eq(bookingJobs.status,"awaiting_payment"),eq(bookingBids.jobId,bookingJobs.id),eq(bookingBids.status,"accepted"),lte(bookingBids.updatedAt,cutoff))).orderBy(asc(bookingBids.updatedAt)).limit(25)
+    ]);
+    const appointments=process.env.SASKHANDY_V2_APPOINTMENTS==="1"?await db.select({...fields,endAt:bookingAppointments.endAt}).from(bookingJobs).innerJoin(bookingAppointments,eq(bookingAppointments.jobId,bookingJobs.id)).where(and(eq(bookingJobs.status,"in_progress"),eq(bookingAppointments.status,"confirmed"),eq(bookingAppointments.homeownerId,bookingJobs.homeownerId),eq(bookingAppointments.handymanId,bookingJobs.selectedHandymanId),lte(bookingAppointments.endAt,cutoff))).orderBy(asc(bookingAppointments.endAt)).limit(25):[];
+    return {enabled:true,rows:[...quotes.map(j=>({...j,reason:"Quote awaiting decision (24h+)"})),...payment.map(j=>({...j,reason:"Accepted quote awaiting payment (24h+)"})),...appointments.map(j=>({jobId:j.jobId,title:j.title,status:j.status,reason:"Appointment ended 24h+ ago; job still in progress"}))]};
+  }),
+
   matchingHealth: protectedProcedure.query(async ({ctx})=>{
     if(ctx.user.role!=="admin")throw new TRPCError({code:"FORBIDDEN"});
     return matchingEnabled()?getMatchingHealth():null;
