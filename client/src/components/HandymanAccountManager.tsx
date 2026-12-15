@@ -13,7 +13,7 @@ export function HandymanAccountManager({userId}:{userId:number}){
  const enabled=trpc.accountManagement.enabled.useQuery(undefined,{staleTime:60000,retry:false});
  const [open,setOpen]=useState(false),[action,setAction]=useState<Action>("status"),[status,setStatus]=useState<Status>("restricted"),[duration,setDuration]=useState<Duration>("indefinite"),[reason,setReason]=useState(""),[message,setMessage]=useState(""),[email,setEmail]=useState(false),[sms,setSms]=useState(false);
  const detail=trpc.accountManagement.detail.useQuery({userId},{enabled:open&&enabled.data===true,retry:false});
- const apply=trpc.accountManagement.apply.useMutation({
+ const apply=trpc.accountManagement.saveAction.useMutation({
    onSuccess:async result=>{toast.success("Action saved. Email: "+result.emailResult+"; SMS: "+result.smsResult);setReason("");setMessage("");setEmail(false);setSms(false);await detail.refetch();},
    onError:error=>toast.error(error.message)
  });

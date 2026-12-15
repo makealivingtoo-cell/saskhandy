@@ -32,7 +32,7 @@ export const accountAdminRouter=router({
    const status=manual==="active"&&financial?"restricted":manual;
    return {enabled:true,status,notice:manual!=="active"&&state?{reason:state.reason,message:state.message,expiresAt:state.expiresAt}:financial?{reason:"Outstanding job commission",message:"Review the commission requests below. Paying or resolving all restricted requests restores access unless a separate restriction remains.",expiresAt:null}:null,history};
  }),
- apply:adminProcedure.input(inputSchema).mutation(async({ctx,input})=>{
+ saveAction:adminProcedure.input(inputSchema).mutation(async({ctx,input})=>{
    requireEnabled();
    if(input.action==="status"&&!input.status)throw new TRPCError({code:"BAD_REQUEST",message:"Choose a status."});
    if(input.action!=="status"&&input.status)throw new TRPCError({code:"BAD_REQUEST",message:"Only status actions can change access."});

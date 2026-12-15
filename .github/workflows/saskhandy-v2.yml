@@ -67,6 +67,7 @@ jobs:
       - run: pnpm exec tsx scripts/testing/verify-referral-migration.mts
       - run: pnpm test
       - name: Real MySQL integration checks (isolated database)
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: mysql://root:testpass@127.0.0.1:3306/saskhandy_v2_integration_ci
           SASKHANDY_V2_INTEGRATION: "1"

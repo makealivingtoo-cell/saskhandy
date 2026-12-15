@@ -53,10 +53,10 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
    expect((await pro.accountManagement.mine({userId:2})).status).toBe("restricted");
    await expect(caller(4,"handyman").commission.checkout({jobId})).rejects.toThrow();
    await expect(pro.auth.setUserType({userType:"homeowner"})).rejects.toThrow();
-   await admin.accountManagement.apply({userId:2,action:"status",status:"locked",reason:"Separate review",message:"Separate restriction",duration:"indefinite",email:false,sms:false});
+   await admin.accountManagement.saveAction({userId:2,action:"status",status:"locked",reason:"Separate review",message:"Separate restriction",duration:"indefinite",email:false,sms:false});
    await admin.commission.adminResolve({jobId,action:"manual_paid",reason:"CI verified full external payment"});
    expect((await pro.accountManagement.mine({userId:2})).status).toBe("locked");
-   await admin.accountManagement.apply({userId:2,action:"status",status:"active",reason:"Review resolved",message:"Access restored",duration:"indefinite",email:false,sms:false});
+   await admin.accountManagement.saveAction({userId:2,action:"status",status:"active",reason:"Review resolved",message:"Access restored",duration:"indefinite",email:false,sms:false});
    expect((await pro.accountManagement.mine({userId:2})).status).toBe("active");
   }finally{vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","0");}
  });
