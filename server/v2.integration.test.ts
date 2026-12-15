@@ -14,6 +14,7 @@ import {checkRecurringRequests} from "./serviceWorkflows";
 import {jobAppointments,recurringRequests} from "../drizzle/schema";
 import {stripe,retrievePaymentIntent} from "./stripe";
 import type Stripe from "stripe";
+import {reconcileCommissionCheckout} from "./commissionRouter";
 import {instantSlots} from "../drizzle/schema";
 import {sendNewJobPostedEmail} from "./email";
 import {users,handymanProfiles,jobs,bids,payments,quotes,jobMatchRuns,jobMatchInvitations,notifications} from "../drizzle/schema";
@@ -57,6 +58,42 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
    expect((await pro.accountManagement.mine({userId:2})).status).toBe("locked");
    await admin.accountManagement.apply({userId:2,action:"status",status:"active",reason:"Review resolved",message:"Access restored",duration:"indefinite",email:false,sms:false});
    expect((await pro.accountManagement.mine({userId:2})).status).toBe("active");
+  }finally{vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","0");}
+ });
+ it("reuses checkout, verifies exact Stripe settlement and releases only the paid hold",async()=>{
+  const db=await getDb(),admin=caller(5,"admin"),pro=caller(2,"handyman");
+  vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","1");
+  try{
+   async function request(){
+    const [j]=await db.insert(jobs).values({...jobData,status:"cancelled",cancelReason:"hired_outside_saskhandy"});
+    const jobId=Number(j.insertId);
+    const [b]=await db.insert(bids).values({jobId,handymanId:2,bidAmount:"100.00",status:"pending"});
+    await admin.externalJobAdmin.complete({jobId,bidId:Number(b.insertId),reason:"CI verified external work and price",confirmed:true});
+    await admin.commission.create({userId:2,jobId,reason:"CI verified commission unpaid",deadlineDays:7,restrictUntilPaid:true,verified:true});
+    return jobId;
+   }
+   const jobId=await request(),otherJobId=await request();
+   const metadata={kind:"saskhandy_commission",commissionJobId:String(jobId),handymanId:"2",attempt:"1"};
+   const open={id:"cs_test_commission",url:"https://checkout.stripe.com/c/pay/cs_test_commission",status:"open",payment_status:"unpaid",amount_total:2000,currency:"cad",metadata,payment_intent:null} as Stripe.Response<Stripe.Checkout.Session>;
+   const create=vi.mocked(stripe.checkout.sessions.create);
+   const retrieve=vi.mocked(stripe.checkout.sessions.retrieve);
+   create.mockResolvedValueOnce(open);
+   expect((await pro.commission.checkout({jobId})).url).toBe(open.url);
+   expect(create).toHaveBeenLastCalledWith(expect.objectContaining({line_items:[expect.objectContaining({price_data:expect.objectContaining({unit_amount:2000,currency:"cad"})})]}),expect.objectContaining({idempotencyKey:"saskhandy-commission-"+jobId+"-1"}));
+   retrieve.mockResolvedValueOnce(open).mockResolvedValueOnce(open);
+   expect((await pro.commission.checkout({jobId})).url).toBe(open.url);
+   const paid={...open,status:"complete",payment_status:"paid",payment_intent:{id:"pi_test_commission",status:"succeeded",amount_received:2000,currency:"cad"}} as Stripe.Response<Stripe.Checkout.Session>;
+   retrieve.mockResolvedValueOnce({...paid,amount_total:1});
+   expect(await reconcileCommissionCheckout(jobId,open.id)).toBe(false);
+   retrieve.mockResolvedValueOnce(paid);
+   expect(await reconcileCommissionCheckout(jobId,open.id)).toBe(true);
+   retrieve.mockResolvedValueOnce(paid);
+   expect(await reconcileCommissionCheckout(jobId,open.id)).toBe(true);
+   expect((await pro.accountManagement.mine({userId:2})).status).toBe("restricted");
+   await pro.commission.dispute({jobId:otherJobId,reason:"CI disputed the second charge"});
+   expect((await pro.accountManagement.mine({userId:2})).status).toBe("active");
+   await admin.commission.adminResolve({jobId:otherJobId,action:"waive",reason:"CI reviewed and waived disputed charge"});
+   expect(await db.select().from(payments).where(eq(payments.jobId,jobId))).toHaveLength(0);
   }finally{vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","0");}
  });
  it("stores one inbound reply, synchronizes STOP, and rejects non-admin inbox access",async()=>{

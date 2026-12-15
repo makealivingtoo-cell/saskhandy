@@ -1,4 +1,4 @@
-import {and,eq,desc} from "drizzle-orm";
+import {and,eq,desc,sql} from "drizzle-orm";
 import {TRPCError} from "@trpc/server";
 import {z} from "zod";
 import {adminProcedure,protectedProcedure,router} from "./_core/trpc";
@@ -58,6 +58,10 @@ export async function reconcileCommissionCheckout(jobId:number,checkoutId?:strin
  });
 }
 export const commissionRouter=router({
+ summary:adminProcedure.query(async()=>{
+  enabled();const db=await getDb();const rows=await db.select({status:commissionRequests.status,count:sql<number>`count(*)`,cents:sql<number>`coalesce(sum(${commissionRequests.amountCents}),0)`}).from(commissionRequests).groupBy(commissionRequests.status);
+  return rows.map(r=>({status:r.status,count:Number(r.count),cents:Number(r.cents)}));
+ }),
  adminList:adminProcedure.input(z.object({userId:id})).query(async({input})=>{
   enabled();const db=await getDb();
   const completed=await db.select({jobId:externalJobCompletions.jobId,amount:externalJobCompletions.jobAmount,title:jobs.title}).from(externalJobCompletions).innerJoin(jobs,eq(jobs.id,externalJobCompletions.jobId)).where(eq(externalJobCompletions.handymanId,input.userId)).orderBy(desc(externalJobCompletions.createdAt));

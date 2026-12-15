@@ -5,6 +5,12 @@ import {Textarea} from "@/components/ui/textarea";
 import {toast} from "sonner";
 const money=(n:number)=>"$"+(n/100).toFixed(2)+" CAD";
 const field="w-full rounded-md border border-border bg-background px-2 py-2 text-sm";
+export function AdminCommissionSummary({enabled}:{enabled:boolean}){
+ const q=trpc.commission.summary.useQuery(undefined,{enabled,retry:false,refetchInterval:30000});
+ if(!enabled)return null;
+ if(q.error)return <p className="text-sm text-destructive">Commission summary unavailable.</p>;
+ return <section className="rounded-lg border bg-white p-4 space-y-2"><h2 className="font-semibold">Commission resolution</h2><div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{["pending","disputed","paid","waived","cancelled"].map(status=>{const r=q.data?.find(x=>x.status===status);return <div key={status} className="rounded border p-2"><p className="capitalize text-xs text-muted-foreground">{status}</p><p className="font-semibold">{q.isLoading?"…":money(r?.cents??0)}</p><p className="text-xs">{r?.count??0} jobs</p></div>})}</div><p className="text-xs text-muted-foreground">Separate from regular platform job payments. Paid includes manually verified settlements.</p></section>;
+}
 export function AdminCommissionResolution({userId}:{userId:number}){
  const q=trpc.commission.adminList.useQuery({userId},{retry:false});
  const [job,setJob]=useState(""),[reason,setReason]=useState(""),[days,setDays]=useState<0|7|14|30>(7),[hold,setHold]=useState(false),[verified,setVerified]=useState(false);

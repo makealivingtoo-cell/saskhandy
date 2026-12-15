@@ -2,6 +2,7 @@ import {AdminSmsSummary} from "@/components/AdminSmsInbox";
 import {HandymanAccountManager} from "@/components/HandymanAccountManager";
 import {AdminUserSmsDialog} from "@/components/AdminUserSmsDialog";
 import {AdminJobCorrection} from "@/components/AdminJobCorrection";
+import {AdminCommissionSummary} from "@/components/CommissionResolution";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -458,6 +459,7 @@ export default function AdminPanel() {
         </div>
 
         <AdminSmsSummary/>
+        <AdminCommissionSummary enabled={jobCorrectionEnabled.data===true}/>
         {bookingAttention.isError?<p className="text-sm text-destructive">Booking attention queue unavailable.</p>:bookingAttention.data?.enabled&&<section className="bg-white rounded-xl border border-border/60 p-5 space-y-2">
           <h2 className="font-semibold">Bookings needing attention</h2>
           <p className="text-sm text-muted-foreground">Review signals only. Nothing is cancelled, charged or sent automatically by this queue. Up to 25 jobs per reason.</p>
