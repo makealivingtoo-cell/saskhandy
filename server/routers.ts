@@ -3,6 +3,9 @@ import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
 import {accountAdminRouter} from "./accountAdminRouter";
 import {externalJobAdminRouter} from "./externalJobAdminRouter";
+import {commissionRouter} from "./commissionRouter";
+import {externalJobCompletions} from "../drizzle/schema";
+import {accountManagementEnabled} from "./accountAccess";
 import {accountCanAcquireWork,restrictedAccountIds} from "./accountAccess";
 import {getDb} from "./db";
 import {payments as bookingPayments, notifications as bookingNotifications, jobs as bookingJobs, bids as bookingBids, jobAppointments as bookingAppointments} from "../drizzle/schema";
@@ -3589,6 +3592,7 @@ const adminRouter = router({
       });
     }
 
+    if(accountManagementEnabled()){const db=await getDb();const [record]=await db.select({id:externalJobCompletions.jobId}).from(externalJobCompletions).where(eq(externalJobCompletions.jobId,input.jobId)).limit(1);if(record)throw new TRPCError({code:"CONFLICT",message:"External completion history must be preserved."});}
     await adminDeleteJobById(input.jobId);
 
     return { success: true };
@@ -4177,6 +4181,7 @@ export const appRouter = router({
   smsAdmin: smsAdminRouter,
   accountManagement: accountAdminRouter,
   externalJobAdmin: externalJobAdminRouter,
+  commission: commissionRouter,
   system: systemRouter,
   auth: authRouter,
   handymanProfiles: handymanProfilesRouter,

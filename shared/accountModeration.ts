@@ -20,7 +20,7 @@ const allowedWhileLocked = new Set([
   "quotes.complete", "quotes.cancelSent", "quotes.deleteDraft", "referralJobs.decline",
   "referralJobs.recordActivity", "messages.create", "appointments.propose",
   "appointments.respond", "appointments.cancel", "instantBooking.withdraw",
-  "auth.deleteMyAccount", "serviceWorkflows.reportMissed", "reviews.create"
+  "commission.checkout", "commission.refresh", "commission.dispute", "auth.deleteMyAccount", "serviceWorkflows.reportMissed", "reviews.create"
 ]);
 export function accountActionAllowed(status: AccountStatus, path: string, type: string): boolean {
   if (status === "active" || type !== "mutation") return true;

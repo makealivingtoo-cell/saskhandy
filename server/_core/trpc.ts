@@ -2,7 +2,7 @@ import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
-import {accountState, accountManagementEnabled} from "../accountAccess";
+import {accountState, accountManagementEnabled, commissionRestriction} from "../accountAccess";
 import {accountActionAllowed, effectiveAccountStatus} from "../../shared/accountModeration";
 
 const t = initTRPC.context<TrpcContext>().create({
@@ -20,7 +20,8 @@ const requireUser = t.middleware(async opts => {
   }
 
   if (accountManagementEnabled() && ctx.user.role !== 'admin') {
-    const status = effectiveAccountStatus(await accountState(ctx.user.id));
+    const manualStatus = effectiveAccountStatus(await accountState(ctx.user.id));
+    const status = manualStatus==="active"&&await commissionRestriction(ctx.user.id)?"restricted":manualStatus;
     if (!accountActionAllowed(status,path,type)) throw new TRPCError({code:'FORBIDDEN',message:'Your account access is limited. Check your account notice or contact SaskHandy support.'});
   }
   return next({

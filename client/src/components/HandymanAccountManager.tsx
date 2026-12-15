@@ -4,6 +4,7 @@ import {Button} from "@/components/ui/button";
 import {Textarea} from "@/components/ui/textarea";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {toast} from "sonner";
+import {AdminCommissionResolution} from "./CommissionResolution";
 type Action="status"|"message"|"warning"|"note";
 type Status="active"|"restricted"|"locked"|"suspended";
 type Duration="indefinite"|"24h"|"7d"|"30d";
@@ -31,6 +32,8 @@ export function HandymanAccountManager({userId}:{userId:number}){
    <label className="block space-y-1 text-sm">{action==="note"?"Private note (admin only)":"Message shown to handyman"}<Textarea rows={4} maxLength={2000} value={message} onChange={e=>setMessage(e.target.value)}/></label>
    {action!=="note"&&<div className="space-y-2 text-sm"><p>In-app notice is always saved.</p><label className="flex gap-2"><input type="checkbox" checked={email} onChange={e=>setEmail(e.target.checked)}/> Also notify by verified email</label><label className="flex gap-2"><input type="checkbox" checked={sms} onChange={e=>setSms(e.target.checked)} disabled={!detail.data.person.smsConsent||!!detail.data.person.smsOptedOutAt||!detail.data.person.phoneNumber}/> Also notify by SMS (consent required)</label></div>}
    <Button disabled={!canSubmit} onClick={()=>{if(action==="status"&&!window.confirm("Change account access to "+status+"?"))return;apply.mutate({userId,action,reason,message,status:action==="status"?status:undefined,duration,email:action!=="note"&&email,sms:action!=="note"&&sms});}}>{apply.isPending?"Saving…":"Save action"}</Button>
+   {detail.data.commissionRestricted&&<p className="text-sm font-medium">New work is also restricted by outstanding commission.</p>}
+   <AdminCommissionResolution userId={userId}/>
    <section className="border-t pt-3"><h3 className="font-semibold">Account action history</h3>{detail.data.history.length===0?<p className="text-sm text-muted-foreground">No actions recorded.</p>:detail.data.history.map(h=><div key={h.id} className="border-b py-3 text-sm"><p className="font-medium capitalize">{h.action} {h.action==="status"&&"· "+h.previousStatus+" → "+h.status}</p><p className="text-xs text-muted-foreground">{new Date(h.createdAt).toLocaleString()} · Admin #{h.adminId}</p><p className="font-medium">{h.reason}</p><p className="whitespace-pre-wrap break-words">{h.message}</p></div>)}</section>
   </div>:null}
  </DialogContent></Dialog>;

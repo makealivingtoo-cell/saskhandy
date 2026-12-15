@@ -4,7 +4,7 @@ import {TRPCError} from "@trpc/server";
 import {adminProcedure,protectedProcedure,router} from "./_core/trpc";
 import {getDb} from "./db";
 import {users,handymanAccountStates,handymanAccountEvents,notifications} from "../drizzle/schema";
-import {accountManagementEnabled,accountState} from "./accountAccess";
+import {accountManagementEnabled,accountState,commissionRestriction} from "./accountAccess";
 import {accountStatuses,effectiveAccountStatus} from "../shared/accountModeration";
 import {sendCommunicationEmail} from "./email";
 import {sendTransactionalSms} from "./sms";
@@ -20,15 +20,16 @@ export const accountAdminRouter=router({
    if(!person)throw new TRPCError({code:"NOT_FOUND"});
    const state=await accountState(person.id,db);
    const history=await db.select().from(handymanAccountEvents).where(eq(handymanAccountEvents.userId,person.id)).orderBy(desc(handymanAccountEvents.id)).limit(100);
-   return {person,status:effectiveAccountStatus(state),state,history};
+   return {person,status:effectiveAccountStatus(state),state,history,commissionRestricted:await commissionRestriction(person.id,db)};
  }),
  mine:protectedProcedure.input(z.object({userId:id})).query(async({ctx,input})=>{
    if(input.userId!==ctx.user.id)throw new TRPCError({code:"FORBIDDEN"});
    if(!accountManagementEnabled()||ctx.user.role==="admin")return {enabled:false,status:"active" as const,notice:null,history:[]};
    const db=await getDb(),state=await accountState(ctx.user.id,db);
    const history=await db.select({id:handymanAccountEvents.id,action:handymanAccountEvents.action,reason:handymanAccountEvents.reason,message:handymanAccountEvents.message,createdAt:handymanAccountEvents.createdAt}).from(handymanAccountEvents).where(and(eq(handymanAccountEvents.userId,ctx.user.id),ne(handymanAccountEvents.action,"note"))).orderBy(desc(handymanAccountEvents.id)).limit(20);
-   const status=effectiveAccountStatus(state);
-   return {enabled:true,status,notice:status==="active"||!state?null:{reason:state.reason,message:state.message,expiresAt:state.expiresAt},history};
+   const manual=effectiveAccountStatus(state),financial=await commissionRestriction(ctx.user.id,db);
+   const status=manual==="active"&&financial?"restricted":manual;
+   return {enabled:true,status,notice:manual!=="active"&&state?{reason:state.reason,message:state.message,expiresAt:state.expiresAt}:financial?{reason:"Outstanding job commission",message:"Review the commission requests below. Paying or resolving all restricted requests restores access unless a separate restriction remains.",expiresAt:null}:null,history};
  }),
  apply:adminProcedure.input(inputSchema).mutation(async({ctx,input})=>{
    requireEnabled();
