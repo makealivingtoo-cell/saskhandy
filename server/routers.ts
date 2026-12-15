@@ -2,6 +2,7 @@ import {smsUpgradeEnabled,claimCommunication,finishCommunication,releaseCommunic
 import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
 import {accountAdminRouter} from "./accountAdminRouter";
+import {externalJobAdminRouter} from "./externalJobAdminRouter";
 import {accountCanAcquireWork,restrictedAccountIds} from "./accountAccess";
 import {getDb} from "./db";
 import {payments as bookingPayments, notifications as bookingNotifications, jobs as bookingJobs, bids as bookingBids, jobAppointments as bookingAppointments} from "../drizzle/schema";
@@ -4175,6 +4176,7 @@ const supportRouter = router({
 export const appRouter = router({
   smsAdmin: smsAdminRouter,
   accountManagement: accountAdminRouter,
+  externalJobAdmin: externalJobAdminRouter,
   system: systemRouter,
   auth: authRouter,
   handymanProfiles: handymanProfilesRouter,

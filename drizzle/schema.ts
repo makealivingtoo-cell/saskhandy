@@ -733,3 +733,19 @@ export const handymanAccountEvents = mysqlTable("handyman_account_events", {
   expiresAt: timestamp("expiresAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, t => [index("handyman_account_events_user_idx").on(t.userId,t.id)]);
+
+/** Admin-verified off-platform completion, separate from Stripe payment records. */
+export const externalJobCompletions = mysqlTable("external_job_completions", {
+ jobId:int("jobId").primaryKey(),
+ bidId:int("bidId").notNull(),
+ handymanId:int("handymanId").notNull(),
+ homeownerId:int("homeownerId").notNull(),
+ adminId:int("adminId").notNull(),
+ previousStatus:mysqlEnum("previousStatus",["cancelled"]).notNull(),
+ previousCancelReason:varchar("previousCancelReason",{length:120}),
+ previousCancelDetails:text("previousCancelDetails"),
+ previousCancelledAt:timestamp("previousCancelledAt"),
+ jobAmount:decimal("jobAmount",{precision:10,scale:2}).notNull(),
+ reason:text("reason").notNull(),
+ createdAt:timestamp("createdAt").defaultNow().notNull(),
+},t=>[index("external_completion_handyman_idx").on(t.handymanId,t.createdAt)]);

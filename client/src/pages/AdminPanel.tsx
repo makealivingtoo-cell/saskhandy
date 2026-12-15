@@ -1,6 +1,7 @@
 import {AdminSmsSummary} from "@/components/AdminSmsInbox";
 import {HandymanAccountManager} from "@/components/HandymanAccountManager";
 import {AdminUserSmsDialog} from "@/components/AdminUserSmsDialog";
+import {AdminJobCorrection} from "@/components/AdminJobCorrection";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -51,6 +52,7 @@ export default function AdminPanel() {
   const { user, isAuthenticated } = useAuth();
   const smsEnabled=trpc.smsAdmin.enabled.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",retry:false,staleTime:60000});
   const [smsUserId,setSmsUserId]=useState<number|null>(null);
+  const jobCorrectionEnabled=trpc.accountManagement.enabled.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",retry:false});
   const bookingAttention=trpc.admin.bookingAttention.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const matchHealth=trpc.admin.matchingHealth.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const bookingExceptions=trpc.instantBooking.adminExceptions.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
@@ -2215,6 +2217,7 @@ Insurance Reviewed
                                 View
                               </a>
                             </Button>
+                            {jobCorrectionEnabled.data===true&&job.status==="cancelled"&&<AdminJobCorrection jobId={job.id} onSaved={()=>{void refetchJobs();void refetchStats();}}/>}
 
                             <Button
                               size="sm"
@@ -2359,6 +2362,7 @@ Insurance Reviewed
                                 View
                               </a>
                             </Button>
+                            {jobCorrectionEnabled.data===true&&job.status==="cancelled"&&<AdminJobCorrection jobId={job.id} onSaved={()=>{void refetchJobs();void refetchStats();}}/>}
 
                             <Button
                               size="sm"
