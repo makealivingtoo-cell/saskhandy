@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import {AccountNotice} from "./AccountNotice";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import {
@@ -304,7 +305,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
             </div>
           </div>
         )}
-        <div className="container py-5 md:py-8">{children}</div>
+        <div className="container py-5 md:py-8"><AccountNotice/>{children}</div>
       </main>
 
       {user&&<nav

@@ -8,6 +8,7 @@ import {JOB_CATEGORIES} from "../shared/constants";
 import {eligibleForJobInvitation} from "../shared/jobMatching";
 import {ensureDirectRequest} from "./directRequests";
 import {openJobDispute} from "./refundRouter";
+import {accountCanAcquireWork} from "./accountAccess";
 const enabled=()=>process.env.SASKHANDY_V2_SERVICE_WORKFLOWS==="1";
 const recurringEnabled=()=>enabled()&&process.env.SASKHANDY_V2_HOME==="1"&&process.env.SASKHANDY_V2_MATCHING==="1";
 const id=z.number().int().positive();
@@ -82,7 +83,7 @@ export async function checkRecurringRequests(now:Date){
   const [owner]=await tx.select().from(users).where(eq(users.id,p.homeownerId)).limit(1);
   const [person]=await tx.select({profile:handymanProfiles,user:users}).from(handymanProfiles).innerJoin(users,eq(users.id,handymanProfiles.userId)).where(eq(users.id,p.handymanId)).limit(1);
   const [availability]=process.env.SASKHANDY_V2_APPOINTMENTS==="1"?await tx.select().from(professionalAvailability).where(eq(professionalAvailability.handymanId,p.handymanId)).limit(1):[];
-  if(!owner||owner.userType!=="homeowner"||!owner.emailVerified||!person||person.user.userType!=="handyman"||!person.user.emailVerified||availability?.acceptingJobs===false||!eligibleForJobInvitation(person.profile,p)){
+  if(!owner||owner.userType!=="homeowner"||!owner.emailVerified||!person||!await accountCanAcquireWork(p.handymanId,tx)||person.user.userType!=="handyman"||!person.user.emailVerified||availability?.acceptingJobs===false||!eligibleForJobInvitation(person.profile,p)){
    await tx.update(recurringRequests).set({status:"paused"}).where(eq(recurringRequests.id,id));if(owner)await tx.insert(notifications).values({userId:owner.id,type:"system",title:"Recurring request paused",message:"Your selected professional or account needs review. No booking or payment was made.",link:"/my-home"});return;
   }
   const [j]=await tx.insert(jobs).values({homeownerId:p.homeownerId,requestedHandymanId:p.handymanId,title:p.title,description:p.description,category:p.category,location:p.location,expiresAt:expires()});const jobId=Number(j.insertId);
@@ -97,6 +98,8 @@ export async function acceptMarketplaceQuote(bidId:number,homeownerId:number){
   const [job]=await tx.select().from(jobs).where(eq(jobs.id,initial.jobId)).for("update");
   const [bid]=await tx.select().from(bids).where(eq(bids.id,bidId)).for("update");
   if(!job||job.homeownerId!==homeownerId||!bid||bid.jobId!==job.id||bid.status!=="pending"||job.status!=="open"||job.selectedBidId||job.selectedHandymanId||(job.requestedHandymanId&&job.requestedHandymanId!==bid.handymanId))throw new TRPCError({code:"CONFLICT",message:"This quote is no longer available."});
+  const [pro]=await tx.select({id:users.id}).from(users).where(eq(users.id,bid.handymanId)).for("update");
+  if(!pro||!await accountCanAcquireWork(bid.handymanId,tx))throw new TRPCError({code:"CONFLICT",message:"This professional is temporarily unavailable."});
   const [existing]=await tx.select({id:payments.id}).from(payments).where(eq(payments.jobId,job.id)).limit(1);if(existing)throw new TRPCError({code:"CONFLICT",message:"Payment already exists."});
   const cents=Math.round(Number(bid.bidAmount)*100);if(!Number.isSafeInteger(cents)||cents<50||cents>99999999)throw new TRPCError({code:"BAD_REQUEST",message:"Quote amount is outside the supported range."});const fee=Math.round(cents*.2);
   await tx.update(bids).set({status:"accepted"}).where(eq(bids.id,bidId));await tx.update(bids).set({status:"rejected"}).where(and(eq(bids.jobId,job.id),ne(bids.id,bidId),eq(bids.status,"pending")));

@@ -1,4 +1,8 @@
 import {AdminSmsSummary} from "@/components/AdminSmsInbox";
+import {HandymanAccountManager} from "@/components/HandymanAccountManager";
+import {AdminUserSmsDialog} from "@/components/AdminUserSmsDialog";
+import {AdminJobCorrection} from "@/components/AdminJobCorrection";
+import {AdminCommissionSummary} from "@/components/CommissionResolution";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -47,6 +51,9 @@ function parseCategories(categories?: string | null): string[] {
 
 export default function AdminPanel() {
   const { user, isAuthenticated } = useAuth();
+  const smsEnabled=trpc.smsAdmin.enabled.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",retry:false,staleTime:60000});
+  const [smsUserId,setSmsUserId]=useState<number|null>(null);
+  const jobCorrectionEnabled=trpc.accountManagement.enabled.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",retry:false});
   const bookingAttention=trpc.admin.bookingAttention.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const matchHealth=trpc.admin.matchingHealth.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
   const bookingExceptions=trpc.instantBooking.adminExceptions.useQuery(undefined,{enabled:isAuthenticated&&user?.role==="admin",refetchInterval:60000,retry:false});
@@ -387,6 +394,7 @@ export default function AdminPanel() {
 
   return (
     <AppLayout title="Admin Panel">
+      {smsEnabled.data===true&&smsUserId!==null&&<AdminUserSmsDialog key={smsUserId} userId={smsUserId} onClose={()=>setSmsUserId(null)}/>}
       <div className="space-y-8">
         <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
           {[
@@ -451,6 +459,7 @@ export default function AdminPanel() {
         </div>
 
         <AdminSmsSummary/>
+        <AdminCommissionSummary enabled={jobCorrectionEnabled.data===true}/>
         {bookingAttention.isError?<p className="text-sm text-destructive">Booking attention queue unavailable.</p>:bookingAttention.data?.enabled&&<section className="bg-white rounded-xl border border-border/60 p-5 space-y-2">
           <h2 className="font-semibold">Bookings needing attention</h2>
           <p className="text-sm text-muted-foreground">Review signals only. Nothing is cancelled, charged or sent automatically by this queue. Up to 25 jobs per reason.</p>
@@ -2210,6 +2219,7 @@ Insurance Reviewed
                                 View
                               </a>
                             </Button>
+                            {jobCorrectionEnabled.data===true&&job.status==="cancelled"&&<AdminJobCorrection jobId={job.id} onSaved={()=>{void refetchJobs();void refetchStats();}}/>}
 
                             <Button
                               size="sm"
@@ -2354,6 +2364,7 @@ Insurance Reviewed
                                 View
                               </a>
                             </Button>
+                            {jobCorrectionEnabled.data===true&&job.status==="cancelled"&&<AdminJobCorrection jobId={job.id} onSaved={()=>{void refetchJobs();void refetchStats();}}/>}
 
                             <Button
                               size="sm"
@@ -2458,7 +2469,9 @@ Insurance Reviewed
                             ? format(new Date(u.lastSignedIn), "MMM d, yyyy h:mm a")
                             : "Never"}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {smsEnabled.data===true&&!isAdminUser&&!isSelf&&<Button size="sm" variant="outline" className="mr-2" onClick={()=>setSmsUserId(u.id)}>Send SMS</Button>}
+                          {u.userType==="handyman"&&!isAdminUser&&!isSelf&&<HandymanAccountManager userId={u.id}/>}
                           <Button
                             size="sm"
                             variant="outline"

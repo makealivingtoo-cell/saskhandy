@@ -15,11 +15,12 @@ const id=z.number().int().positive();
 type Tx=Parameters<Parameters<Awaited<ReturnType<typeof getDb>>["transaction"]>[0]>[0];
 const unavailable=()=>new TRPCError({code:"CONFLICT",message:"That time is no longer available. Choose another appointment."});
 function requireEnabled(){if(!bookingEnabled())throw new TRPCError({code:"PRECONDITION_FAILED",message:"Instant booking is not available yet."});}
+import {accountCanAcquireWork,restrictedAccountIds} from "./accountAccess";
 async function eligible(tx:Tx,handymanId:number,key:keyof typeof BOOKABLE_SERVICES){
  const [person]=await tx.select().from(users).where(eq(users.id,handymanId)).for("update");
  const [profile]=await tx.select().from(handymanProfiles).where(eq(handymanProfiles.userId,handymanId)).limit(1);
  const [availability]=await tx.select().from(professionalAvailability).where(eq(professionalAvailability.handymanId,handymanId)).limit(1);
- return !!person&&person.userType==="handyman"&&person.emailVerified&&!!person.name&&!!profile&&!!profile.profileImageUrl&&!!profile.bio&&profile.bio.trim().length>=25&&availability?.acceptingJobs!==false&&eligibleForJobInvitation(profile,{category:BOOKABLE_SERVICES[key].category,location:"Saskatoon"});
+ return !!person&&await accountCanAcquireWork(handymanId,tx)&&person.userType==="handyman"&&person.emailVerified&&!!person.name&&!!profile&&!!profile.profileImageUrl&&!!profile.bio&&profile.bio.trim().length>=25&&availability?.acceptingJobs!==false&&eligibleForJobInvitation(profile,{category:BOOKABLE_SERVICES[key].category,location:"Saskatoon"});
 }
 async function overlaps(tx:Tx,handymanId:number,start:Date,end:Date){
  const conflict=await tx.select({id:jobAppointments.jobId}).from(jobAppointments).innerJoin(jobs,eq(jobs.id,jobAppointments.jobId)).where(and(eq(jobAppointments.handymanId,handymanId),eq(jobAppointments.status,"confirmed"),inArray(jobs.status,["awaiting_payment","in_progress"]),lt(jobAppointments.startAt,end),gt(jobAppointments.endAt,start))).limit(1).for("update");
@@ -30,7 +31,8 @@ export const instantBookingRouter=router({
   if(!bookingEnabled())return {enabled:false,slots:[],guidance:[]};
   const db=await getDb(),now=new Date(Date.now()+3600000);
   const rows=await db.select({slot:instantSlots,profile:handymanProfiles,user:users,availability:professionalAvailability}).from(instantSlots).innerJoin(users,eq(users.id,instantSlots.handymanId)).innerJoin(handymanProfiles,eq(handymanProfiles.userId,users.id)).leftJoin(professionalAvailability,eq(professionalAvailability.handymanId,users.id)).where(and(eq(instantSlots.status,"available"),gt(instantSlots.startAt,now),eq(users.userType,"handyman"),eq(users.emailVerified,true))).orderBy(asc(instantSlots.startAt)).limit(100);
-  const slots=rows.filter(({slot,profile,user,availability})=>Object.hasOwn(BOOKABLE_SERVICES,slot.service)&&!!user.name&&!!profile.profileImageUrl&&!!profile.bio&&profile.bio.trim().length>=25&&availability?.acceptingJobs!==false&&eligibleForJobInvitation(profile,{category:BOOKABLE_SERVICES[slot.service as keyof typeof BOOKABLE_SERVICES].category,location:"Saskatoon"})).map(({slot,user})=>({id:slot.id,handymanId:slot.handymanId,name:user.name,service:slot.service,scope:slot.scope,price:slot.price,startAt:slot.startAt,endAt:slot.endAt}));
+  const restricted=await restrictedAccountIds(db);
+  const slots=rows.filter(({slot,profile,user,availability})=>!restricted.has(user.id)&&Object.hasOwn(BOOKABLE_SERVICES,slot.service)&&!!user.name&&!!profile.profileImageUrl&&!!profile.bio&&profile.bio.trim().length>=25&&availability?.acceptingJobs!==false&&eligibleForJobInvitation(profile,{category:BOOKABLE_SERVICES[slot.service as keyof typeof BOOKABLE_SERVICES].category,location:"Saskatoon"})).map(({slot,user})=>({id:slot.id,handymanId:slot.handymanId,name:user.name,service:slot.service,scope:slot.scope,price:slot.price,startAt:slot.startAt,endAt:slot.endAt}));
   // Public guidance is a range of real listed offers, not a prediction for an unknown job.
   return {enabled:true,slots,guidance:Object.keys(BOOKABLE_SERVICES).map(key=>({service:key,range:priceRange(slots.filter(s=>s.service===key))}))};
  }),

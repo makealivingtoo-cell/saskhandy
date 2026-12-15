@@ -34,6 +34,15 @@ export const smsAdminRouter=router({
    return {id:row.id,name:row.name,userType:row.userType,phone,blocked};
   }));
  }),
+ recipientById:adminProcedure.input(z.object({userId:z.number().int().positive()})).query(async({input})=>{
+  requireEnabled();const db=await getDb();
+  const [row]=await db.select({id:users.id,name:users.name,phoneNumber:users.phoneNumber,userType:users.userType,smsConsent:users.smsConsent,smsOptedOutAt:users.smsOptedOutAt}).from(users).where(and(eq(users.id,input.userId),eq(users.role,"user"))).limit(1);
+  if(!row)throw new TRPCError({code:"NOT_FOUND"});
+  const phone=normalizePhoneNumber(row.phoneNumber);
+  const matches=phone&&row.smsConsent&&!row.smsOptedOutAt?await matchingSmsAccounts(phone):[];
+  const blocked=!phone?"No valid phone number.":!row.smsConsent||row.smsOptedOutAt?"SMS consent missing or withdrawn.":await isSmsSuppressed(phone)?"Number opted out.":matches.length!==1||matches[0].id!==row.id?"Number not uniquely associated with this account.":null;
+  return {id:row.id,name:row.name,userType:row.userType,phone,blocked};
+ }),
  compose:adminProcedure.input(z.object({userId:z.number().int().positive(),phone:phoneInput,body:z.string().trim().min(1).max(480),confirmPermission:z.literal(true)})).mutation(async({input,ctx})=>{
   requireEnabled();const db=await getDb();
   const [user]=await db.select({id:users.id,phoneNumber:users.phoneNumber,smsConsent:users.smsConsent,smsOptedOutAt:users.smsOptedOutAt}).from(users).where(and(eq(users.id,input.userId),eq(users.role,"user"))).limit(1);

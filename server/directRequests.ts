@@ -4,6 +4,7 @@ import {jobs,payments,users,handymanProfiles,savedProfessionals,professionalAvai
 import {eligibleForJobInvitation} from "../shared/jobMatching";
 import {historicalRange} from "../shared/requestPolicy";
 import {TRPCError} from "@trpc/server";
+import {accountCanAcquireWork} from "./accountAccess";
 export async function ensureDirectRequest(owner:number,pro:number,input:{category:string;location:string}){
  if(process.env.SASKHANDY_V2_HOME!=="1"||process.env.SASKHANDY_V2_MATCHING!=="1")throw new TRPCError({code:"PRECONDITION_FAILED",message:"Direct requests are unavailable."});
  const db=await getDb();
@@ -12,7 +13,7 @@ export async function ensureDirectRequest(owner:number,pro:number,input:{categor
  if(!saved&&!previous)throw new TRPCError({code:"FORBIDDEN",message:"Save this professional before requesting them directly."});
  const [p]=await db.select({profile:handymanProfiles,user:users}).from(handymanProfiles).innerJoin(users,eq(users.id,handymanProfiles.userId)).where(eq(users.id,pro)).limit(1);
  const [availability]=process.env.SASKHANDY_V2_APPOINTMENTS==="1"?await db.select().from(professionalAvailability).where(eq(professionalAvailability.handymanId,pro)).limit(1):[];
- if(!p||p.user.userType!=="handyman"||!p.user.emailVerified||availability?.acceptingJobs===false||!p.profile.bio||p.profile.bio.trim().length<25||!p.profile.profileImageUrl||!eligibleForJobInvitation(p.profile,input))throw new TRPCError({code:"BAD_REQUEST",message:"This professional is not available for the selected service or area. Choose another service or request public quotes."});
+ if(!p||!await accountCanAcquireWork(pro,db)||p.user.userType!=="handyman"||!p.user.emailVerified||availability?.acceptingJobs===false||!p.profile.bio||p.profile.bio.trim().length<25||!p.profile.profileImageUrl||!eligibleForJobInvitation(p.profile,input))throw new TRPCError({code:"BAD_REQUEST",message:"This professional is not available for the selected service or area. Choose another service or request public quotes."});
 }
 export async function localPriceGuidance(category:string,location:string){
  if(!/\bsaskatoon\b/i.test(location))return null;

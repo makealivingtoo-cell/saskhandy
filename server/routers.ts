@@ -1,6 +1,12 @@
 import {smsUpgradeEnabled,claimCommunication,finishCommunication,releaseCommunication} from "./smsLedger";
 import {confirmJobPosted} from "./communicationFollowups";
 import {smsAdminRouter} from "./smsAdminRouter";
+import {accountAdminRouter} from "./accountAdminRouter";
+import {externalJobAdminRouter} from "./externalJobAdminRouter";
+import {commissionRouter} from "./commissionRouter";
+import {externalJobCompletions} from "../drizzle/schema";
+import {accountManagementEnabled} from "./accountAccess";
+import {accountCanAcquireWork,restrictedAccountIds} from "./accountAccess";
 import {getDb} from "./db";
 import {payments as bookingPayments, notifications as bookingNotifications, jobs as bookingJobs, bids as bookingBids, jobAppointments as bookingAppointments} from "../drizzle/schema";
 import {and,eq,lte,gt,isNull,or,sql,asc} from "drizzle-orm";
@@ -1100,13 +1106,14 @@ const handymanProfilesRouter = router({
     const profile = await getHandymanProfile(input.userId);
     const user = await safeGetUserById(input.userId);
 
-    if (!profile || !user || user.userType !== "handyman") return null;
+    if (!profile || !user || user.userType !== "handyman" || !await accountCanAcquireWork(input.userId)) return null;
 
     return { ...publicProfessional(profile), userName: user.name };
   }),
 
   getAll: publicProcedure.query(async () => {
-    return (await getAllHandymanProfiles()).map(publicProfessional);
+    const restricted=await restrictedAccountIds();
+    return (await getAllHandymanProfiles()).filter(p=>!restricted.has(p.userId)).map(publicProfessional);
   }),
 
   createOrUpdate: protectedProcedure
@@ -1311,7 +1318,7 @@ const jobsRouter = router({
 
       for (const profile of matchingProfiles) {
         const handyman = await safeGetUserById(profile.userId);
-        if (!handyman || handyman.userType !== "handyman") continue;
+        if (!handyman || handyman.userType !== "handyman" || !await accountCanAcquireWork(handyman.id)) continue;
 
         await notifyUser({
           userId: handyman.id,
@@ -2120,6 +2127,7 @@ const quotesRouter = router({
         }
       }
 
+      if(input.decision==='approved' && !await accountCanAcquireWork(quote.handymanId)) throw new TRPCError({code:'CONFLICT',message:'This professional is temporarily unavailable. Contact SaskHandy support.'});
       await updateQuoteStatus(quote.id, input.decision);
       if (quote.referralJobId) {
         await updateReferralJobStatus(
@@ -3584,6 +3592,7 @@ const adminRouter = router({
       });
     }
 
+    if(accountManagementEnabled()){const db=await getDb();const [record]=await db.select({id:externalJobCompletions.jobId}).from(externalJobCompletions).where(eq(externalJobCompletions.jobId,input.jobId)).limit(1);if(record)throw new TRPCError({code:"CONFLICT",message:"External completion history must be preserved."});}
     await adminDeleteJobById(input.jobId);
 
     return { success: true };
@@ -4170,6 +4179,9 @@ const supportRouter = router({
 
 export const appRouter = router({
   smsAdmin: smsAdminRouter,
+  accountManagement: accountAdminRouter,
+  externalJobAdmin: externalJobAdminRouter,
+  commission: commissionRouter,
   system: systemRouter,
   auth: authRouter,
   handymanProfiles: handymanProfilesRouter,

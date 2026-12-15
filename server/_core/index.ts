@@ -2,6 +2,7 @@ import {checkCommunicationFollowups,sendScheduledJobSms} from "../communicationF
 import {installSmsWebhooks} from "../smsWebhooks";
 import { installStagingPreview } from "./stagingPreview";
 import { reconcilePayment } from "../paymentReconciliation";
+import {reconcileCommissionCheckout} from "../commissionRouter";
 import { sdk } from "./sdk";
 import { checkAppointmentReminders } from "../appointmentRouter";
 import { checkBookingHolds } from "../instantBookingRouter";
@@ -598,6 +599,11 @@ async function startServer() {
 
       try {
         switch (event.type) {
+          case "checkout.session.completed": {
+            const session=event.data.object;
+            if(session.metadata?.kind==="saskhandy_commission"&&/^\d+$/.test(session.metadata.commissionJobId??""))await reconcileCommissionCheckout(Number(session.metadata.commissionJobId),session.id);
+            break;
+          }
           case "payment_intent.succeeded": {
             const intent = event.data.object as any;
             await reconcilePayment(intent);

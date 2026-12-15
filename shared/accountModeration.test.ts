@@ -1,0 +1,8 @@
+import {describe,expect,it} from "vitest";
+import {accountActionAllowed,effectiveAccountStatus} from "./accountModeration";
+describe("handyman account moderation",()=>{
+ it("defaults to active and automatically expires",()=>{const now=new Date("2026-12-14T12:00:00Z");expect(effectiveAccountStatus(null,now)).toBe("active");expect(effectiveAccountStatus({status:"locked",expiresAt:now},now)).toBe("active");expect(effectiveAccountStatus({status:"locked",expiresAt:null},now)).toBe("locked");});
+ it("blocks new work and role switching for every nonactive status",()=>{for(const s of ["restricted","locked","suspended"] as const)for(const p of ["bids.create","quotes.create","quotes.send","referralJobs.accept","instantBooking.publish","auth.setUserType","serviceWorkflows.proposeAddition"])expect(accountActionAllowed(s,p,"mutation")).toBe(false);});
+ it("preserves existing records, payout requests and support",()=>{for(const s of ["restricted","locked","suspended"] as const){expect(accountActionAllowed(s,"payments.requestPayout","mutation")).toBe(true);expect(accountActionAllowed(s,"support.createTicket","mutation")).toBe(true);expect(accountActionAllowed(s,"support.reply","mutation")).toBe(true);expect(accountActionAllowed(s,"workReviews.markReady","mutation")).toBe(true);expect(accountActionAllowed(s,"bids.getForHandyman","query")).toBe(true);}});
+ it("denies unknown mutations when locked and suspended",()=>{expect(accountActionAllowed("locked","future.newAction","mutation")).toBe(false);expect(accountActionAllowed("suspended","future.newAction","mutation")).toBe(false);expect(accountActionAllowed("active","future.newAction","mutation")).toBe(true);});
+});

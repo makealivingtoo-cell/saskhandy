@@ -710,3 +710,69 @@ export const smsCooldowns = mysqlTable("sms_cooldowns",{
  phone:varchar("phone",{length:16}).primaryKey(),
  lastAt:timestamp("lastAt"),
 });
+
+/** Separate tables allow the account-management feature to be activated after migration. */
+export const handymanAccountStates = mysqlTable("handyman_account_states", {
+  userId: int("userId").primaryKey(),
+  status: mysqlEnum("status", ["active","restricted","locked","suspended"]).notNull().default("active"),
+  reason: varchar("reason", {length: 160}).notNull(),
+  message: text("message").notNull(),
+  expiresAt: timestamp("expiresAt"),
+  updatedBy: int("updatedBy").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull().onUpdateNow(),
+});
+export const handymanAccountEvents = mysqlTable("handyman_account_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  adminId: int("adminId").notNull(),
+  action: mysqlEnum("action", ["status","message","warning","note"]).notNull(),
+  previousStatus: mysqlEnum("previousStatus", ["active","restricted","locked","suspended"]).notNull(),
+  status: mysqlEnum("status", ["active","restricted","locked","suspended"]).notNull(),
+  reason: varchar("reason", {length: 160}).notNull(),
+  message: text("message").notNull(),
+  expiresAt: timestamp("expiresAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, t => [index("handyman_account_events_user_idx").on(t.userId,t.id)]);
+
+/** Admin-verified off-platform completion, separate from Stripe payment records. */
+export const externalJobCompletions = mysqlTable("external_job_completions", {
+ jobId:int("jobId").primaryKey(),
+ bidId:int("bidId").notNull(),
+ handymanId:int("handymanId").notNull(),
+ homeownerId:int("homeownerId").notNull(),
+ adminId:int("adminId").notNull(),
+ previousStatus:mysqlEnum("previousStatus",["cancelled"]).notNull(),
+ previousCancelReason:varchar("previousCancelReason",{length:120}),
+ previousCancelDetails:text("previousCancelDetails"),
+ previousCancelledAt:timestamp("previousCancelledAt"),
+ jobAmount:decimal("jobAmount",{precision:10,scale:2}).notNull(),
+ reason:text("reason").notNull(),
+ createdAt:timestamp("createdAt").defaultNow().notNull(),
+},t=>[index("external_completion_handyman_idx").on(t.handymanId,t.createdAt)]);
+
+export const commissionRequests=mysqlTable("commission_requests",{
+ jobId:int("jobId").primaryKey(),
+ handymanId:int("handymanId").notNull(),
+ jobAmount:decimal("jobAmount",{precision:10,scale:2}).notNull(),
+ rate:decimal("rate",{precision:5,scale:2}).notNull(),
+ amountCents:int("amountCents").notNull(),
+ status:mysqlEnum("status",["pending","disputed","paid","waived","cancelled"]).notNull().default("pending"),
+ restrictUntilPaid:boolean("restrictUntilPaid").notNull().default(false),
+ reason:text("reason").notNull(),
+ deadline:timestamp("deadline"),
+ createdBy:int("createdBy").notNull(),
+ checkoutId:varchar("checkoutId",{length:255}),
+ attempt:int("attempt").notNull().default(0),
+ paymentIntentId:varchar("paymentIntentId",{length:255}),
+ paidAt:timestamp("paidAt"),
+ createdAt:timestamp("createdAt").defaultNow().notNull(),
+ updatedAt:timestamp("updatedAt").defaultNow().notNull().onUpdateNow(),
+},t=>[index("commission_handyman_status_idx").on(t.handymanId,t.status)]);
+export const commissionEvents=mysqlTable("commission_events",{
+ id:int("id").autoincrement().primaryKey(),
+ jobId:int("jobId").notNull(),
+ actorId:int("actorId"),
+ action:varchar("action",{length:40}).notNull(),
+ reason:text("reason").notNull(),
+ createdAt:timestamp("createdAt").defaultNow().notNull(),
+},t=>[index("commission_events_job_idx").on(t.jobId,t.id)]);
