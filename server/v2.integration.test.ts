@@ -30,6 +30,35 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
   await db.insert(handymanProfiles).values([{userId:2,bio:"Experienced carpenter providing home installation services.",categories:'["Carpentry"]',serviceArea:"Saskatoon",identityVerificationStatus:"approved",profileImageUrl:"https://example.invalid/p.png"},{userId:4,bio:"Experienced carpenter providing home installation services.",categories:'["Carpentry"]',serviceArea:"Regina",identityVerificationStatus:"approved",profileImageUrl:"https://example.invalid/p.png"}]);
  });
  afterAll(async()=>{vi.unstubAllEnvs();await closeDb();});
+ it("corrects external jobs, derives commission and preserves unrelated restrictions",async()=>{
+  const db=await getDb(),admin=caller(5,"admin"),pro=caller(2,"handyman");
+  vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","1");
+  try{
+   const [j]=await db.insert(jobs).values({...jobData,status:"cancelled",cancelReason:"hired_outside_saskhandy"});
+   const jobId=Number(j.insertId);
+   const [b]=await db.insert(bids).values({jobId,handymanId:2,bidAmount:"350.00",status:"pending"});
+   const bidId=Number(b.insertId);
+   const correction={jobId,bidId,reason:"CI verified work and agreed price",confirmed:true as const};
+   await expect(pro.externalJobAdmin.complete(correction)).rejects.toThrow();
+   await admin.externalJobAdmin.complete(correction);
+   await expect(admin.externalJobAdmin.complete(correction)).rejects.toThrow();
+   expect((await getJobById(jobId))?.status).toBe("completed");
+   expect(await db.select().from(payments).where(eq(payments.jobId,jobId))).toHaveLength(0);
+   const request={userId:2,jobId,reason:"CI verified full commission unpaid",deadlineDays:7 as const,restrictUntilPaid:true,verified:true as const};
+   await expect(pro.commission.create(request)).rejects.toThrow();
+   await admin.commission.create(request);
+   await expect(admin.commission.create(request)).rejects.toThrow();
+   expect((await pro.commission.mine({userId:2}))[0].amountCents).toBe(7000);
+   expect((await pro.accountManagement.mine({userId:2})).status).toBe("restricted");
+   await expect(caller(4,"handyman").commission.checkout({jobId})).rejects.toThrow();
+   await expect(pro.auth.setUserType({userType:"homeowner"})).rejects.toThrow();
+   await admin.accountManagement.apply({userId:2,action:"status",status:"locked",reason:"Separate review",message:"Separate restriction",duration:"indefinite",email:false,sms:false});
+   await admin.commission.adminResolve({jobId,action:"manual_paid",reason:"CI verified full external payment"});
+   expect((await pro.accountManagement.mine({userId:2})).status).toBe("locked");
+   await admin.accountManagement.apply({userId:2,action:"status",status:"active",reason:"Review resolved",message:"Access restored",duration:"indefinite",email:false,sms:false});
+   expect((await pro.accountManagement.mine({userId:2})).status).toBe("active");
+  }finally{vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","0");}
+ });
  it("stores one inbound reply, synchronizes STOP, and rejects non-admin inbox access",async()=>{
   const db=await getDb(),phone="+13065550199";
   await db.update(users).set({phoneNumber:"(306) 555-0199",smsConsent:true}).where(eq(users.id,3));

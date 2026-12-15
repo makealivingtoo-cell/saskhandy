@@ -7,7 +7,8 @@ import {users,handymanAccountStates,handymanAccountEvents,notifications} from ".
 import {accountManagementEnabled,accountState,commissionRestriction} from "./accountAccess";
 import {accountStatuses,effectiveAccountStatus} from "../shared/accountModeration";
 import {sendCommunicationEmail} from "./email";
-import {sendTransactionalSms} from "./sms";
+import {sendTransactionalSms,normalizePhoneNumber} from "./sms";
+import {smsUpgradeEnabled,matchingSmsAccounts,isSmsSuppressed} from "./smsLedger";
 const id=z.number().int().positive();
 function requireEnabled(){if(!accountManagementEnabled())throw new TRPCError({code:"PRECONDITION_FAILED",message:"Account management is not enabled."});}
 const inputSchema=z.object({userId:id,action:z.enum(["status","message","warning","note"]),status:z.enum(accountStatuses).optional(),reason:z.string().trim().min(2).max(160),message:z.string().trim().min(3).max(2000),duration:z.enum(["indefinite","24h","7d","30d"]).default("indefinite"),email:z.boolean().default(false),sms:z.boolean().default(false)});
@@ -58,7 +59,12 @@ export const accountAdminRouter=router({
      if(!result.person.email||!result.person.emailVerified)emailResult="skipped: no verified email";
      else try{await sendCommunicationEmail({to:result.person.email,subject:result.title,body:input.reason+"\n"+input.message,path:"/handyman/dashboard"});emailResult="submitted";}catch{emailResult="failed";}
    }
-   if(input.sms)try{const sent=await sendTransactionalSms({label:"account notice",user:result.person,adminId:ctx.user.id,interactive:true,body:"SaskHandy: "+result.title+". Sign in to view the account notice."});smsResult=sent?"submitted":"skipped or failed";}catch{smsResult="failed";}
+   if(input.sms)try{
+     const phone=normalizePhoneNumber(result.person.phoneNumber);
+     if(!smsUpgradeEnabled())smsResult="skipped: SMS workspace disabled";
+     else if(!phone||!result.person.smsConsent||result.person.smsOptedOutAt||await isSmsSuppressed(phone))smsResult="skipped: recipient unavailable or opted out";
+     else {const accounts=await matchingSmsAccounts(phone);if(accounts.length!==1||accounts[0].id!==result.person.id||!accounts[0].smsConsent||accounts[0].smsOptedOutAt)smsResult="skipped: recipient could not be verified";else{const sent=await sendTransactionalSms({label:"account notice",user:{...result.person,phoneNumber:phone},adminId:ctx.user.id,interactive:true,body:"SaskHandy: "+result.title+". Sign in to view the account notice."});smsResult=sent?"submitted":"skipped or failed";}}
+   }catch{smsResult="failed";}
    return {status:result.status,emailResult,smsResult};
  })
 });
