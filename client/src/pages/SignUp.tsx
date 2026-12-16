@@ -2,13 +2,14 @@ import { readRequestStart, clearRequestStart, consumeBookingReturn, bindRequestS
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
-import { trackGrowth } from "@/lib/growthAnalytics";
+import { trackGrowth, type FunnelReason } from "@/lib/growthAnalytics";
 import { trackCompleteRegistration } from "@/lib/metaPixel";
 import { Eye, EyeOff, Hammer, Loader2, UserCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { registrationErrors, type RegistrationField } from "@shared/registrationValidation";
 
 type UserType = "homeowner" | "handyman";
 
@@ -54,6 +55,8 @@ export default function SignUp() {
   const registrationViewed = useRef(false);
   const registrationStarted = useRef(false);
   const reportedErrors = useRef(new Set<string>());
+  const [touched, setTouched] = useState<Partial<Record<RegistrationField, boolean>>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   useEffect(() => {
     if (!loading && !isAuthenticated && !registrationViewed.current) {
       registrationViewed.current = true;
@@ -127,46 +130,52 @@ export default function SignUp() {
     },
   });
 
-  const hasRequiredSkills =
-    userType === "homeowner" || selectedSkills.length >= 1;
+  const errors = registrationErrors({
+    name, email, phoneNumber, password, confirmPassword, userType, selectedSkills,
+    agreeTerms, agreePrivacy, confirmAge,
+  });
+  const markTouched = (field: RegistrationField) => {
+    setTouched(prev => prev[field] ? prev : { ...prev, [field]: true });
+  };
+  const visibleError = (field: RegistrationField) =>
+    (submitAttempted || touched[field]) ? errors[field] : undefined;
+  const errorProps = (field: RegistrationField, hintId?: string) => ({
+    "aria-invalid": Boolean(visibleError(field)),
+    "aria-describedby": [hintId, visibleError(field) ? `${field}-error` : undefined].filter(Boolean).join(" ") || undefined,
+  });
+  const fieldError = (field: RegistrationField) => {
+    const message = visibleError(field);
+    return message ? <p id={`${field}-error`} className="text-xs text-destructive" aria-live="polite">{message}</p> : null;
+  };
+  const fieldReason = (field: RegistrationField): FunnelReason => {
+    switch (field) {
+      case "phoneNumber": return "phone";
+      case "confirmPassword": return "password_mismatch";
+      case "agreeTerms":
+      case "agreePrivacy":
+      case "confirmAge": return "agreements";
+      default: return field;
+    }
+  };
+  const reportFieldError = (field: RegistrationField) => {
+    markTouched(field);
+    if (!loading && !isAuthenticated && errors[field] && !reportedErrors.current.has(field)) {
+      reportedErrors.current.add(field);
+      trackGrowth("registration_error", userType, { reason: fieldReason(field) });
+    }
+  };
 
-  const isFormValid =
-    name.trim().length >= 2 &&
-    email.trim().length > 0 &&
-    phoneNumber.trim().replace(/\D/g, "").length >= 10 &&
-    password.length >= 6 &&
-    confirmPassword.length >= 6 &&
-    password === confirmPassword &&
-    hasRequiredSkills &&
-    agreeTerms &&
-    agreePrivacy &&
-    confirmAge;
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (signUp.isPending) return;
+    setSubmitAttempted(true);
     trackGrowth("registration_submit", userType);
-
-    if (password !== confirmPassword) {
-      trackGrowth("registration_error", userType, {reason:"password_mismatch"});
-      toast.error("Passwords do not match.");
-      return;
-    }
-
-    if (phoneNumber.trim().replace(/\D/g, "").length < 10) {
-      trackGrowth("registration_error", userType, {reason:"phone"});
-      toast.error("Please enter a valid phone number for important SaskHandy job updates.");
-      return;
-    }
-
-    if (userType === "handyman" && selectedSkills.length < 1) {
-      trackGrowth("registration_error", userType, {reason:"skills"});
-      toast.error("Please select at least one skill so we can match you with jobs.");
-      return;
-    }
-
-    if (!agreeTerms || !agreePrivacy || !confirmAge) {
-      trackGrowth("registration_error", userType, {reason:"agreements"});
-      toast.error("Please accept the required agreements before signing up.");
+    const first = Object.keys(errors)[0] as RegistrationField | undefined;
+    if (first) {
+      trackGrowth("registration_error", userType, { reason: fieldReason(first) });
+      const target = document.getElementById(first === "skills" ? "skillSelect" : first);
+      target?.focus();
+      target?.scrollIntoView({ block: "center" });
       return;
     }
 
@@ -218,20 +227,24 @@ export default function SignUp() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} onFocusCapture={startRegistration} onChangeCapture={startRegistration} onInvalidCapture={() => trackGrowth("registration_error", userType, {reason:"required_field"})} className="space-y-5">
+            <form onSubmit={handleSubmit} onFocusCapture={startRegistration} onChangeCapture={startRegistration} noValidate className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-medium text-foreground">
                   Full Name
                 </label>
                 <Input
                   id="name"
-                  onBlur={() => { if (!loading && !isAuthenticated && (name.trim().length < 2) && !reportedErrors.current.has("name")) { reportedErrors.current.add("name"); trackGrowth("registration_error", userType, {reason:"name"}); } }}
+                  {...errorProps("name")}
+                  autoComplete="name"
+                  onBlur={() => reportFieldError("name")}
                   placeholder="Your full name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => { setName(e.target.value); markTouched("name"); }}
                   required
                   minLength={2}
+                  maxLength={120}
                 />
+                {fieldError("name")}
 
                 <p className="text-xs text-muted-foreground">
                   {userType === "handyman"
@@ -246,13 +259,16 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="email"
-                  onBlur={() => { if (!loading && !isAuthenticated && (!email.trim() || !email.includes('@')) && !reportedErrors.current.has("email")) { reportedErrors.current.add("email"); trackGrowth("registration_error", userType, {reason:"email"}); } }}
+                  {...errorProps("email")}
+                  autoComplete="email"
+                  onBlur={() => reportFieldError("email")}
                   type="email"
                   placeholder="you@example.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); markTouched("email"); }}
                   required
                 />
+                {fieldError("email")}
               </div>
 
               <div className="space-y-2">
@@ -261,16 +277,19 @@ export default function SignUp() {
                 </label>
                 <Input
                   id="phoneNumber"
-                  onBlur={() => { if (!loading && !isAuthenticated && (phoneNumber.trim().replace(/\D/g, '').length < 10) && !reportedErrors.current.has("phone")) { reportedErrors.current.add("phone"); trackGrowth("registration_error", userType, {reason:"phone"}); } }}
+                  {...errorProps("phoneNumber", "phoneNumber-hint")}
+                  onBlur={() => reportFieldError("phoneNumber")}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
                   placeholder="306-555-1234"
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  onChange={(e) => { setPhoneNumber(e.target.value); markTouched("phoneNumber"); }}
                   required
+                  maxLength={30}
                 />
-                <p className="text-xs text-muted-foreground">
+                {fieldError("phoneNumber")}
+                <p id="phoneNumber-hint" className="text-xs text-muted-foreground">
                   Used for important SaskHandy job updates, payment updates, and support. Your
                   number is not shown publicly.
                 </p>
@@ -346,8 +365,11 @@ export default function SignUp() {
 
                     <select
                       id="skillSelect"
+                      {...errorProps("skills")}
                       value=""
+                      onBlur={() => reportFieldError("skills")}
                       onChange={(e) => {
+                        markTouched("skills");
                         const skill = e.target.value as HandymanSkill;
                         if (!skill) return;
 
@@ -357,7 +379,7 @@ export default function SignUp() {
 
                         e.currentTarget.value = "";
                       }}
-                      className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
+                      className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-primary aria-invalid:border-destructive"
                     >
                       <option value="">Select a skill to add...</option>
                       {HANDYMAN_SKILLS.filter((skill) => !selectedSkills.includes(skill)).map(
@@ -390,11 +412,7 @@ export default function SignUp() {
                       </div>
                     )}
 
-                    {selectedSkills.length < 1 && (
-                      <p className="text-xs text-destructive">
-                        Please select at least one skill to continue.
-                      </p>
-                    )}
+                    {fieldError("skills")}
                   </div>
                 </div>
               )}
@@ -407,24 +425,30 @@ export default function SignUp() {
                 <div className="relative">
                   <Input
                     id="password"
-                  onBlur={() => { if (!loading && !isAuthenticated && (password.length < 6) && !reportedErrors.current.has("password")) { reportedErrors.current.add("password"); trackGrowth("registration_error", userType, {reason:"password"}); } }}
+                    {...errorProps("password", "password-hint")}
+                    autoComplete="new-password"
+                    onBlur={() => reportFieldError("password")}
                     type={showPassword ? "text" : "password"}
                     placeholder="Create a password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => { setPassword(e.target.value); markTouched("password"); }}
                     required
                     minLength={6}
+                    maxLength={100}
                     className="pr-11"
                   />
 
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((prev) => !prev)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {fieldError("password")}
+                <p id="password-hint" className="text-xs text-muted-foreground">Use 6–100 characters. Choose a unique password.</p>
               </div>
 
               <div className="space-y-2">
@@ -435,18 +459,22 @@ export default function SignUp() {
                 <div className="relative">
                   <Input
                     id="confirmPassword"
-                  onBlur={() => { if (!loading && !isAuthenticated && (confirmPassword !== password) && !reportedErrors.current.has("password_mismatch")) { reportedErrors.current.add("password_mismatch"); trackGrowth("registration_error", userType, {reason:"password_mismatch"}); } }}
+                    {...errorProps("confirmPassword")}
+                    autoComplete="new-password"
+                    onBlur={() => reportFieldError("confirmPassword")}
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="Re-enter your password"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => { setConfirmPassword(e.target.value); markTouched("confirmPassword"); }}
                     required
                     minLength={6}
+                    maxLength={100}
                     className="pr-11"
                   />
 
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
                     onClick={() => setShowConfirmPassword((prev) => !prev)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
@@ -457,14 +485,18 @@ export default function SignUp() {
                     )}
                   </button>
                 </div>
+                {fieldError("confirmPassword")}
               </div>
 
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3 space-y-2.5">
                 <label className="flex items-start gap-2.5 text-xs sm:text-sm">
                   <input
                     type="checkbox"
+                    id="agreeTerms"
+                    {...errorProps("agreeTerms")}
+                    required
                     checked={agreeTerms}
-                    onChange={(e) => setAgreeTerms(e.target.checked)}
+                    onChange={(e) => { setAgreeTerms(e.target.checked); markTouched("agreeTerms"); }}
                     className="mt-0.5 h-4 w-4 shrink-0 rounded border-border"
                   />
                   <span className="text-muted-foreground">
@@ -477,12 +509,16 @@ export default function SignUp() {
                     .
                   </span>
                 </label>
+                {fieldError("agreeTerms")}
 
                 <label className="flex items-start gap-2.5 text-xs sm:text-sm">
                   <input
                     type="checkbox"
+                    id="agreePrivacy"
+                    {...errorProps("agreePrivacy")}
+                    required
                     checked={agreePrivacy}
-                    onChange={(e) => setAgreePrivacy(e.target.checked)}
+                    onChange={(e) => { setAgreePrivacy(e.target.checked); markTouched("agreePrivacy"); }}
                     className="mt-0.5 h-4 w-4 shrink-0 rounded border-border"
                   />
                   <span className="text-muted-foreground">
@@ -495,12 +531,16 @@ export default function SignUp() {
                     .
                   </span>
                 </label>
+                {fieldError("agreePrivacy")}
 
                 <label className="flex items-start gap-2.5 text-xs sm:text-sm">
                   <input
                     type="checkbox"
+                    id="confirmAge"
+                    {...errorProps("confirmAge")}
+                    required
                     checked={confirmAge}
-                    onChange={(e) => setConfirmAge(e.target.checked)}
+                    onChange={(e) => { setConfirmAge(e.target.checked); markTouched("confirmAge"); }}
                     className="mt-0.5 h-4 w-4 shrink-0 rounded border-border"
                   />
                   <span className="text-muted-foreground">
@@ -508,6 +548,7 @@ export default function SignUp() {
                     agreement.
                   </span>
                 </label>
+                {fieldError("confirmAge")}
 
                 <label className="flex items-start gap-2.5 text-xs sm:text-sm">
                   <input
@@ -535,11 +576,14 @@ export default function SignUp() {
                 </label>
               </div>
 
+              {submitAttempted && Object.keys(errors).length > 0 && (
+                <p className="text-sm text-destructive" role="alert">Please correct the highlighted fields to create your account.</p>
+              )}
               <Button
                 type="submit"
                 className="w-full"
                 size="lg"
-                disabled={signUp.isPending || !isFormValid}
+                disabled={signUp.isPending}
               >
                 {signUp.isPending ? (
                   <>
