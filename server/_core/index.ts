@@ -1,3 +1,4 @@
+import { MARKETPLACE_BOOKING_COPY } from "../../shared/marketplaceBookingCopy";
 import {checkCommunicationFollowups,sendScheduledJobSms} from "../communicationFollowups";
 import {installSmsWebhooks} from "../smsWebhooks";
 import { installStagingPreview } from "./stagingPreview";
@@ -202,13 +203,13 @@ async function checkOpenJobBidReminders(now: Date) {
       type: "system",
       title:
         reminderNumber === 1
-          ? "You have bids waiting"
+          ? "You have quotes waiting"
           : reminderNumber === 2
-          ? "Your bids are still waiting"
-          : "Final reminder to review your bids",
-      message: `Your job "${job.title}" has ${pendingBidCount} bid${
+          ? "Your quotes are still waiting"
+          : "Final reminder to review your quotes",
+      message: `Your job "${job.title}" has ${pendingBidCount} quote${
         pendingBidCount === 1 ? "" : "s"
-      } waiting. You can review bids, message handymen before choosing, and only move forward when you feel comfortable.`,
+      } waiting. ${MARKETPLACE_BOOKING_COPY.quoteNextStep}`,
       link: `/jobs/${job.id}`,
       read: false,
     });
@@ -497,8 +498,8 @@ async function checkPaymentReminders(now: Date) {
     await createNotification({
       userId: job.homeownerId,
       type: "system",
-      title: "Complete payment to start your job",
-      message: `You accepted a bid for "${job.title}". Complete secure payment through SaskHandy so the job can move forward. Payment is held securely until you mark the job complete.`,
+      title: MARKETPLACE_BOOKING_COPY.pendingTitle,
+      message: `You accepted a quote for "${job.title}". ${MARKETPLACE_BOOKING_COPY.pendingBody} ${MARKETPLACE_BOOKING_COPY.paymentHold}`,
       link: `/jobs/${job.id}`,
       read: false,
     });
