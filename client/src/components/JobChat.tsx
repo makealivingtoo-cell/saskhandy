@@ -97,8 +97,8 @@ export function JobChat({
             body: "You can confirm availability now, but wait until payment is secured before starting work.",
           }
         : {
-            title: "Confirm availability while you finish payment",
-            body: "You can agree on a likely time now. Work should only start after SaskHandy confirms payment is secured.",
+            title: "Confirm availability, then continue to payment",
+            body: "Agree on a likely time here. Complete payment through SaskHandy to secure the booking before work begins.",
           };
     }
 
@@ -205,8 +205,7 @@ export function JobChat({
           <div className="flex items-start gap-2">
             <Shield className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
             <p className="text-xs leading-relaxed text-amber-800">
-              Payment is pending. Payment is held securely through SaskHandy and is not released
-              to the handyman until the homeowner marks the job complete.
+              Payment is pending. Once payment is confirmed, it is held securely through SaskHandy until the homeowner marks the job complete.
             </p>
           </div>
         </div>

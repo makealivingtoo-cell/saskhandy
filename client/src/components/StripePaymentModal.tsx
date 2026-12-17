@@ -1,3 +1,4 @@
+import { MARKETPLACE_BOOKING_COPY } from "@shared/marketplaceBookingCopy";
 import { trackGrowth } from "@/lib/growthAnalytics";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -82,8 +83,7 @@ function PaymentForm({ amount, onSuccess, onCancel }: PaymentFormProps) {
       <div className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3 text-xs text-muted-foreground">
         <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
         <span>
-          You pay <strong>${amount.toFixed(2)} CAD</strong> now. SaskHandy holds
-          the payment until you confirm the job is complete.
+          You pay <strong>${amount.toFixed(2)} CAD</strong> through SaskHandy now to secure your booking. {MARKETPLACE_BOOKING_COPY.paymentHold}
         </span>
       </div>
 
@@ -209,7 +209,7 @@ export function StripePaymentModal({
         <div className="flex items-start justify-between gap-4 border-b border-border/60 p-5">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-foreground">
-              {paymentSubmitted ? "Payment submitted" : "Secure your handyman"}
+              {paymentSubmitted ? "Payment submitted" : "Confirm your secure payment"}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {paymentSubmitted
@@ -242,12 +242,10 @@ export function StripePaymentModal({
                 <CheckCircle2 className="h-7 w-7" />
               </div>
               <h3 className="font-semibold text-foreground">
-                You’re done here
+                Waiting for payment confirmation
               </h3>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                Payment has been submitted. SaskHandy will move the job into
-                active work once the payment confirmation is received. You can
-                keep messaging your handyman in the meantime.
+                Payment has been submitted. Once Stripe confirms it, your booking will be secured. You can keep messaging your handyman in the meantime.
               </p>
 
               <Button className="mt-5 w-full" onClick={onSuccess}>
