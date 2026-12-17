@@ -1,3 +1,4 @@
+import { MARKETPLACE_BOOKING_COPY } from "@shared/marketplaceBookingCopy";
 import { trackGrowth, trackObservedMilestone } from "@/lib/growthAnalytics";
 import { parseJobRouteId } from "@shared/jobRouteId";
 import JobServiceTools from "@/components/JobServiceTools";
@@ -445,22 +446,22 @@ function BidChatDrawer({
               <div className="mt-2 grid gap-1.5 text-xs text-muted-foreground">
                 <p>• Review their profile, trust signals and past work.</p>
                 <p>• Ask anything you need in the chat below.</p>
-                <p>• Secure payment is reviewed on the next step.</p>
+                <p>• Confirm payment through SaskHandy to secure your booking.</p>
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5 mt-3">
-              <Button onClick={() => onAccept(bid)} disabled={acceptPending}>
+              <Button className="h-auto min-h-10 whitespace-normal text-center" onClick={() => onAccept(bid)} disabled={acceptPending}>
                 {acceptPending ? (
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 ) : (
                   <Shield className="w-4 h-4 mr-2" />
                 )}
-                Choose This Handyman
+                {MARKETPLACE_BOOKING_COPY.chooseCta}
               </Button>
 
               <p className="text-center text-[11px] text-muted-foreground">
-                You’ll review secure payment on the next step.
+                {MARKETPLACE_BOOKING_COPY.selectionNotice}
               </p>
 
               <Button
@@ -712,7 +713,7 @@ export default function JobDetails() {
   const isCompleted = job.status === "completed";
   const isWorkReady = workReview?.status === "ready";
   const changesRequested = workReview?.status === "changes_requested";
-  const canRetryPayment = isAwaitingPayment && !!acceptedBid;
+  const canRetryPayment = isOwner && isAwaitingPayment && !!acceptedBid;
 
   const workflowSteps = [
     { label: "Handyman selected", done: !!job.selectedHandymanId },
@@ -822,6 +823,42 @@ export default function JobDetails() {
         </div>
 
         {isOwner && isAwaitingPayment && <BookingHold jobId={jobId}/>}
+        {isOwner && isAwaitingPayment && acceptedBid && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <Clock className="w-4 h-4 text-amber-700" />
+                  <h3 className="font-semibold text-amber-950">
+                    {MARKETPLACE_BOOKING_COPY.pendingTitle}
+                  </h3>
+                </div>
+                <p className="text-sm text-amber-800 leading-relaxed">
+                  You accepted the quote from {acceptedBid.handymanName ?? "this handyman"} for $
+                  {acceptedBid.bidAmount}. {MARKETPLACE_BOOKING_COPY.pendingBody}
+                </p>
+              </div>
+
+              <Button
+                size="lg"
+                className="sm:shrink-0"
+                onClick={() => {
+                  setPaymentBid(acceptedBid);
+                  setShowPaymentModal(true);
+                }}
+              >
+                {MARKETPLACE_BOOKING_COPY.continueCta}
+              </Button>
+            </div>
+            <div className="mt-3 flex items-start gap-2 text-xs text-amber-800">
+              <Shield className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              <p>
+                {MARKETPLACE_BOOKING_COPY.paymentHold}
+              </p>
+            </div>
+          </div>
+        )}
+
         {isOwner && user && job.status==="in_progress" && <JobAppointment jobId={jobId} userId={user.id}/>}
         {isOwner&&user&&["in_progress","disputed","completed","cancelled"].includes(job.status)&&<RefundSettlement jobId={jobId} userId={user.id}/>}
         {isOwner&&user&&["in_progress","disputed","completed","cancelled"].includes(job.status)&&<JobServiceTools jobId={jobId} professional={false} active={job.status==="in_progress"}/>}
@@ -874,43 +911,6 @@ export default function JobDetails() {
                   </div>
                 );
               })}
-            </div>
-          </div>
-        )}
-
-        {isAwaitingPayment && acceptedBid && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <Clock className="w-4 h-4 text-amber-700" />
-                  <h3 className="font-semibold text-amber-950">
-                    Secure payment to start
-                  </h3>
-                </div>
-                <p className="text-sm text-amber-800 leading-relaxed">
-                  You accepted the quote from {acceptedBid.handymanName ?? "this handyman"} for $
-                  {acceptedBid.bidAmount}. Agree on availability in chat, then complete secure payment before the visit or work begins. An agreed time in chat alone does not secure the booking.
-                </p>
-              </div>
-
-              <Button
-                size="lg"
-                className="sm:shrink-0"
-                onClick={() => {
-                  setPaymentBid(acceptedBid);
-                  setShowPaymentModal(true);
-                }}
-              >
-                Complete Payment
-              </Button>
-            </div>
-            <div className="mt-3 flex items-start gap-2 text-xs text-amber-800">
-              <Shield className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              <p>
-                SaskHandy holds the payment until you confirm the job is
-                complete.
-              </p>
             </div>
           </div>
         )}
@@ -1523,14 +1523,13 @@ export default function JobDetails() {
                     setShowPaymentModal(true);
                   }}
                 >
-                  Retry Secure Payment
+                  {MARKETPLACE_BOOKING_COPY.continueCta}
                 </Button>
 
                 <div className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
                   <Shield className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
                   <p>
-                    Payment is held securely and released only after you mark
-                    the job as completed.
+                    {MARKETPLACE_BOOKING_COPY.paymentHold}
                   </p>
                 </div>
               </div>
@@ -1565,8 +1564,7 @@ export default function JobDetails() {
 
                 {pendingBids.length > 0 && (
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Open a quote to chat with the professional, ask questions, and
-                    decide whether to accept.
+                    Review each quote and ask questions in chat. Choose your preferred handyman when ready.
                   </p>
                 )}
               </div>
@@ -1578,14 +1576,10 @@ export default function JobDetails() {
                   <Shield className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                   <div>
                     <p className="text-sm font-medium text-foreground">
-                      Choosing a quote
+                      Book with confidence
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      You can chat with a handyman before choosing. Review their
-                      photo, service area, ID Name Matched badge, Gold Shield
-                      status, external review links, and past work. Keep
-                      communication on SaskHandy so the job details, payment,
-                      and dispute process stay protected.
+                      Review the quote and profile, agree on scope and availability, then choose your handyman and continue to payment through SaskHandy. {MARKETPLACE_BOOKING_COPY.paymentHold}
                     </p>
                   </div>
                 </div>
@@ -1605,9 +1599,7 @@ export default function JobDetails() {
                 </h3>
 
                 <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-                  Your job is live. Handymen can review it and send bids. Jobs
-                  with clear details, realistic budgets, and photos usually get
-                  better responses.
+                  Your job is live. Quotes will appear here when handymen respond. Review them, choose your preferred handyman and continue to payment when you are ready to book.
                 </p>
 
                 {canEdit && (
@@ -1724,7 +1716,7 @@ export default function JobDetails() {
                             <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
                             {selectedBidId === bid.id
                               ? "Quote open"
-                              : "Review quote"}
+                              : MARKETPLACE_BOOKING_COPY.reviewCta}
                           </Button>
 
                           <Link href={`/profile/${bid.handymanId}`}>
@@ -1769,7 +1761,7 @@ export default function JobDetails() {
             setShowPaymentModal(false);
             setPaymentBid(null);
             toast.success(
-              "Payment submitted. Your job will activate automatically once confirmed.",
+              "Payment submitted. Your booking will be secured once payment is confirmed.",
             );
             await utils.jobs.getById.invalidate({ jobId });
             await utils.payments.getByJob.invalidate({ jobId });

@@ -1,3 +1,4 @@
+import { marketplaceQuoteSms, marketplacePaymentNeededSms } from "../shared/marketplaceBookingCopy";
 import {normalizePhoneNumber,smsQuietHours} from "../shared/smsPolicy";
 import {smsUpgradeEnabled,smsWebhookBase,isSmsSuppressed,beginSms,updateSmsStatus,suppressSms,claimChatSms} from "./smsLedger";
 export {normalizePhoneNumber} from "../shared/smsPolicy";
@@ -112,9 +113,7 @@ export async function sendNewBidSms(params: {
   await sendTransactionalSms({
     label: "new bid SMS",
     user: params.user,
-    body: `SaskHandy: You have a new quote for "${params.jobTitle}". Review it here: ${getAppUrl(
-      `/jobs/${params.jobId}`
-    )}`,
+    body: marketplaceQuoteSms(getAppUrl(`/jobs/${params.jobId}`)),
   });
 }
 
@@ -126,9 +125,7 @@ export async function sendPaymentNeededSms(params: {
   await sendTransactionalSms({
     label: "payment needed SMS",
     user: params.user,
-    body: `SaskHandy: Your accepted bid for "${params.jobTitle}" is waiting for secure payment. Pay here: ${getAppUrl(
-      `/jobs/${params.jobId}`
-    )}`,
+    body: marketplacePaymentNeededSms(getAppUrl(`/jobs/${params.jobId}`)),
   });
 }
 

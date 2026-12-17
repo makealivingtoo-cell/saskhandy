@@ -1,3 +1,4 @@
+import { MARKETPLACE_BOOKING_COPY } from "@shared/marketplaceBookingCopy";
 import PhotoDescription from "@/components/PhotoDescription";
 import VoiceDescription from "@/components/VoiceDescription";
 import { readRequestStart, clearRequestStart, REQUEST_DRAFT_TTL } from "@/lib/requestDraft";
@@ -307,7 +308,7 @@ function PostJobForm() {
       }
       try { if (draftKey) window.localStorage.removeItem(draftKey); } catch {}
       clearRequestStart(draftOwner);
-      toast.success("Your request is live. You can track quotes from your dashboard.");
+      toast.success("Your request is live! Review quotes from your dashboard, then choose your handyman and continue to payment when ready.");
       navigate("/dashboard");
     },
   });
@@ -1057,9 +1058,9 @@ function PostJobForm() {
               <div className="flex items-start gap-3">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
                 <div>
-                  <p className="text-sm font-semibold text-emerald-950">Free to request help. Review and accept a quote before paying.</p>
+                  <p className="text-sm font-semibold text-emerald-950">Free to post. Pay only when you choose to book.</p>
                   <p className="mt-1 text-xs leading-relaxed text-emerald-800">
-                    Compare quotes and profiles before choosing. Review payment and completion terms before paying.
+                    Once quotes arrive, choose your preferred handyman and continue to secure payment. {MARKETPLACE_BOOKING_COPY.paymentHold}
                   </p>
                 </div>
               </div>

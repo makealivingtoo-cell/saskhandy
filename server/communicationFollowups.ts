@@ -1,3 +1,4 @@
+import { MARKETPLACE_BOOKING_COPY } from "../shared/marketplaceBookingCopy";
 import {and,eq,gte,gt,lte,inArray,sql,isNotNull,or,isNull} from "drizzle-orm";
 import {getDb} from "./db";
 import {jobs,bids,users,notifications,communicationEvents,payments,quotes,jobAppointments,referralJobs,reviews} from "../drizzle/schema";
@@ -43,7 +44,7 @@ export async function confirmJobPosted(jobId:number,userId:number){
  await once("job-confirm:"+jobId,async()=>{
   const db=await getDb();const [job]=await db.select().from(jobs).where(eq(jobs.id,jobId)).limit(1);
   if(!job||job.homeownerId!==userId||job.createdAt<start||job.status==="cancelled")return false;
-  return email(userId,"Your SaskHandy request is live","Your request has been posted. Local professionals can review it and send quotes. You'll be notified when a quote arrives; you can also check progress in your dashboard.","/jobs/"+jobId);
+  return email(userId,"Your SaskHandy request is live",`Your request has been posted. Local professionals can review it and send quotes. We'll notify you when a quote arrives. ${MARKETPLACE_BOOKING_COPY.quoteNextStep}\n\n${MARKETPLACE_BOOKING_COPY.paymentHold}`,"/jobs/"+jobId);
  });
 }
 export async function sendScheduledJobSms(jobId:number,kind:"bid"|"payment"){
@@ -55,10 +56,10 @@ export async function sendScheduledJobSms(jobId:number,kind:"bid"|"payment"){
    if(job.status!=="open"||job.selectedBidId)return false;
    const [bid]=await db.select({id:bids.id}).from(bids).where(and(eq(bids.jobId,jobId),eq(bids.status,"pending"))).limit(1);
    if(!bid)return false;
-   return textUser(job.homeownerId,"quote reminder","You have a quote waiting. Review it when you're ready.","/jobs/"+jobId);
+   return textUser(job.homeownerId,"quote reminder","A quote is waiting. Review, choose your handyman and continue to payment when ready.","/jobs/"+jobId);
   }
   if(job.status!=="awaiting_payment")return false;
-  return textUser(job.homeownerId,"payment reminder","Your accepted quote is awaiting secure payment. Review your job to continue.","/jobs/"+jobId);
+  return textUser(job.homeownerId,"payment reminder","Continue to payment to secure your booking. Payment is held until you confirm completion.","/jobs/"+jobId);
  });
 }
 export async function checkCommunicationFollowups(now=new Date()){
@@ -90,7 +91,7 @@ export async function checkCommunicationFollowups(now=new Date()){
   const results=await Promise.allSettled([
    textUser(j.pro,"payment received SMS","Payment was confirmed for your job. Arrange the work with the homeowner.","/handyman/jobs/"+j.id),
    email(j.pro,"Your SaskHandy job payment is confirmed","Payment is secured. Please arrange the work with the homeowner.","/handyman/jobs/"+j.id),
-   email(j.owner,"Your SaskHandy payment is confirmed","Your payment has been confirmed. Arrange the work with your selected professional.","/jobs/"+j.id)
+   email(j.owner,"Your SaskHandy payment is confirmed",`You're booked! Your payment has been confirmed. ${MARKETPLACE_BOOKING_COPY.paymentHold} Arrange the visit with your handyman in your job chat.`,"/jobs/"+j.id)
   ]);
   if(results.some(r=>r.status==="rejected"))throw Error("Payment communication incomplete");
  });

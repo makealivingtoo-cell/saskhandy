@@ -2391,7 +2391,7 @@ const bidsRouter = router({
         userId: job.homeownerId,
         type: "new_bid",
         title: "You have a new quote",
-        message: `${ctx.user.name ?? "A handyman"} sent a quote for "${job.title}".`,
+        message: `${ctx.user.name ?? "A handyman"} sent a quote for "${job.title}". Review it, choose your handyman and continue to payment when ready.`,
         link: `/jobs/${job.id}`,
       });
 
