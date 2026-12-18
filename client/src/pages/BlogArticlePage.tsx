@@ -24,6 +24,73 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "winter-window-condensation-saskatoon": {
+    "title": "Winter Window Condensation in Saskatoon: What to Check and Fix",
+    "pageTitle": "Winter Window Condensation in Saskatoon: What to Check and Fix | SaskHandy",
+    "metaDescription": "Foggy or frosted windows in winter? Learn how Saskatoon homeowners can identify moisture problems, protect window sills and plan the right repair.",
+    "badge": "Homeowner guide",
+    "intro": "Waking up to water droplets or frost on your windows is a familiar winter problem in Saskatoon. It does not automatically mean you need new windows. Where the moisture appears, how often it returns and what is happening elsewhere in the house can help you decide what to fix first.",
+    "readTime": "4 min read",
+    "sections": [
+      {
+        "heading": "1. Locate the moisture before choosing a repair",
+        "paragraphs": [
+          "When warm, damp indoor air meets cold glass, water can collect on the surface. Start by wiping the room-facing glass with a clean cloth. If the fog clears, it is surface condensation. When it returns during cooking, showers or especially cold mornings, record the room and timing.",
+          "If the fog remains trapped inside a sealed double-glazed or triple-glazed unit, the glass seal may have failed. A window specialist can determine whether replacing the glass unit is enough. Check the warranty before ordering work.",
+          "Water stains above a window, damp drywall after snow melts or a soft sill may point to a leak rather than ordinary condensation. Arrange an assessment instead of sealing or painting over the problem."
+        ]
+      },
+      {
+        "heading": "2. Make three changes indoors",
+        "paragraphs": [
+          "First, let warm air circulate near the window. Move furniture away from heating registers and open curtains or blinds during the day. Check that bedding and other items do not trap moisture against an exterior wall. Keep coverings safely clear of heaters.",
+          "Second, cut down on moisture where it is produced. Use a bathroom exhaust fan while bathing and afterwards, and use a range hood that exhausts outdoors when cooking. Avoid drying loads of wet laundry in a room that already has damp windows. If you have a heat recovery ventilator, use it as directed by its manufacturer.",
+          "Third, use a humidity meter to track indoor conditions. Health Canada generally recommends 30–50% relative humidity. In severe Saskatchewan cold, window condensation can still develop within that range. Watch the glass as outdoor temperatures fall and reduce excess moisture where appropriate. Dry pooled water on the sill promptly with a cloth."
+        ]
+      },
+      {
+        "heading": "3. Decide whether maintenance or a specialist is needed",
+        "paragraphs": [
+          "Inspect accessible window trim and movable sashes for cracked seals, gaps and loose hardware. A suitable repair may involve replacing worn weatherstripping or renewing deteriorated interior sealant once the cause of moisture is understood. Do not seal drainage holes, ventilation openings or windows needed for emergency escape.",
+          "Leave hard-to-reach exterior work, suspected hidden leaks, decayed framing and failed glazing to experienced window or building-envelope contractors. If ventilation is ineffective, consult a qualified HVAC contractor; use appropriately licensed trades for regulated electrical or mechanical work. Persistent or extensive mould also needs professional assessment, rather than being covered with another layer of paint."
+        ]
+      },
+      {
+        "heading": "4. Put together a useful repair request",
+        "paragraphs": [
+          "Before asking for quotes, take a photo of each affected window and a close-up of the sill or trim. Write down the number of windows, rooms affected, visible damage, whether droplets can be wiped away and any steps you have already tried.",
+          "For example: “Two bedroom windows collect moisture along the bottom edge on cold mornings. The glass clears when wiped, but the painted trim is starting to peel. Please assess the trim and weatherstripping and quote suitable minor repairs once the moisture cause is addressed.”",
+          "If you have identified a straightforward maintenance job, post it on SaskHandy to request help from independent local professionals in Saskatoon. Compare what each quote includes, and confirm the provider’s experience. Diagnose the moisture problem before spending money on drywall, trim or paint restoration."
+        ]
+      },
+      {
+        "heading": "Sources and further reading",
+        "paragraphs": [
+          "Natural Resources Canada, Condensation (accessed December 18, 2026): https://natural-resources.canada.ca/energy-efficiency/product-energy-ratings/condensation",
+          "Government of Canada, Keeping the Heat In, Part 8 — Upgrading windows and exterior doors (accessed December 18, 2026): https://www.canada.ca/en/environment-climate-change/services/energy-efficiency/home-energy-efficiency/keeping-heat.html",
+          "Health Canada, Guide to addressing moisture and mould indoors (accessed December 18, 2026): https://www.canada.ca/en/health-canada/services/publications/healthy-living/addressing-moisture-mould-your-home.html"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/property-maintenance-saskatoon",
+        "label": "Property maintenance in Saskatoon"
+      },
+      {
+        "href": "/baseboard-and-trim-installation-saskatoon",
+        "label": "Trim installation and repair"
+      },
+      {
+        "href": "/drywall-repair-and-patching-saskatoon",
+        "label": "Drywall repair after moisture is resolved"
+      },
+      {
+        "href": "/blog/winter-home-maintenance-checklist-saskatoon",
+        "label": "Winter home maintenance checklist"
+      }
+    ]
+  },
   "furniture-assembly-quote-checklist-saskatoon": {
   "title": "Furniture Assembly Quotes in Saskatoon: What to Compare",
   "pageTitle": "Furniture Assembly Quotes in Saskatoon: What to Compare | SaskHandy",

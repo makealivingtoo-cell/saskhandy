@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 
 const posts = [
+  {"slug":"winter-window-condensation-saskatoon","title":"Winter Window Condensation in Saskatoon: What to Check and Fix","excerpt":"Learn to distinguish winter condensation from a failed window seal or leak, reduce indoor moisture and request the right repair."},
 {"slug":"furniture-assembly-quote-checklist-saskatoon","title":"Furniture Assembly Quotes in Saskatoon: What to Compare","excerpt":"A good assembly quote describes the furniture, location, scope and any additional setup. Use this checklist when requesting local help."},
 {"slug":"how-to-price-handyman-jobs","title":"How to Price Handyman Jobs: A Practical Quote Checklist","excerpt":"A sustainable handyman quote accounts for labour, materials, travel, overhead and the time you spend preparing and finishing the work. Start with a clear scope instead of guessing a price."},
 {"slug":"winter-home-maintenance-checklist-saskatoon","title":"Winter Home Maintenance Checklist for Saskatoon","excerpt":"Cold weather can make small maintenance issues more disruptive. Prioritize safe access, draft reduction and repairs that affect everyday use of your home."},
