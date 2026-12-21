@@ -24,6 +24,80 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "saskatoon-holiday-cleanup-2026-2027": {
+    "title": "Saskatoon Holiday Cleanup: 2026–27 Collection Dates and Home Checklist",
+    "pageTitle": "Saskatoon Holiday Cleanup: 2026–27 Collection Dates and Home Checklist | SaskHandy",
+    "metaDescription": "Check Saskatoon’s holiday waste collection dates, tree drop-off and bulky item options, then plan a practical post-holiday cleanup at home.",
+    "badge": "Homeowner guide",
+    "intro": "A busy Christmas can leave the house full of cardboard boxes, decorations and furniture you no longer need. Saskatoon’s City holiday service notice, issued December 15, 2026, also means some waste collection dates will be different this year. Here is how to plan the cleanup before the holidays begin and tackle it without blocking your walkways or making unnecessary trips.",
+    "readTime": "4 min read",
+    "sections": [
+      {
+        "heading": "Mark the two revised waste collection dates",
+        "paragraphs": [
+          "If your garbage, recycling or organics cart would normally be collected on Friday, December 25, 2026, put it out for Saturday, December 26 instead. Collections scheduled for Friday, January 1, 2027 move to Saturday, January 2. The City says other collection days will stay the same. Check the address-specific Collection Calendar rather than assuming all households are affected.",
+          "The Material Recovery Centre and landfill will be shut on both Christmas Day and New Year’s Day. Plan any disposal trip around those closures and confirm operating hours before loading the vehicle."
+        ]
+      },
+      {
+        "heading": "Sort the packaging before the blue cart fills up",
+        "paragraphs": [
+          "Break down clean, dry shipping boxes and remove the packaging inside. If large cardboard pieces will not fit, a City recycling depot may be an option. Separate foam packaging: the City’s cardboard recycling guide says Styrofoam is not accepted in its blue carts or recycling depots, but can go to SARCAN. Keep reusable gift bags, boxes and ribbons for next year.",
+          "Choose a dry spot on your property for items that must wait for the next collection. Keep stairs, exits and furnace or heating equipment clear. On collection day, close the cart lid completely and put the cart on a level, accessible surface, not on a pile of snow. The City’s general set-out time is by 7 a.m. Clear snow that blocks the cart’s collection area and follow the placement guidance for your street or back lane. Arrange help if heavy snow or ice makes reaching your carts unsafe."
+        ]
+      },
+      {
+        "heading": "Plan Christmas tree disposal in advance",
+        "paragraphs": [
+          "Natural Christmas trees can be dropped off at no charge at the Material Recovery Centre’s Sort & Go, 42 Valley Road, from December 26, 2026 through January 31, 2027, between 8 a.m. and 4:45 p.m., except January 1 when it is closed. Remove the stand, ornaments, tinsel, bags and ties before taking the tree.",
+          "The City also offers a paid tree pickup option through its Large Waste Pickup Pilot. Booking capacity is limited; check the current schedule before relying on it. Do not leave an unbooked tree beside your cart or in the back lane. Artificial trees are not accepted for tree composting; consider reusing or donating one in good condition."
+        ]
+      },
+      {
+        "heading": "What to do with bulky furniture",
+        "paragraphs": [
+          "If a new gift replaces an old table, shelving unit or chair, first decide whether the older piece can be safely repaired, given away or sold. For items that really need disposal, the City’s Large Waste Pickup Pilot has paused general collections for the holidays. As of December 21, 2026, its booking page says January collections will initially be for Christmas trees only, with bookings for other bulky items expected to return near the end of January. Check for updates; this is not a guaranteed date.",
+          "Once you know the disposal or donation destination, plan safe moving help. Measure the item and doorways, identify tight turns and stairs, and keep icy paths clear. The City’s pilot requires residents to arrange moving items out of the home themselves before collection; do not lift heavy furniture alone and use qualified help for appliance disconnection and handling when needed."
+        ]
+      },
+      {
+        "heading": "Make a home reset checklist",
+        "paragraphs": [
+          "When the decorations are down, check entryway floors, loose cabinet handles, marks on walls, and furniture that needs assembling or adjusting. Separate cleaning from repair tasks so each provider understands what is included. Retain the hardware and assembly instructions for new furniture, and follow its anchoring requirements.",
+          "For the jobs you cannot get to, describe the rooms, number of items, stairs, photos and your desired completion date on SaskHandy. You can request quotes from independent local professionals for cleaning, assembly or minor property maintenance in Saskatoon. Confirm availability and scope before booking, including whether cleanup or disposal is part of the quote."
+        ]
+      },
+      {
+        "heading": "City of Saskatoon sources (checked December 21, 2026)",
+        "paragraphs": [
+          "Holiday Hours and Adjusted Civic Services, December 15, 2026: https://www.saskatoon.ca/news-releases/holiday-hours-and-adjusted-civic-services-christmas-day-boxing-day-and-new-years-day-1",
+          "Collection Calendar: https://www.saskatoon.ca/services-residents/waste-recycling/collection-calendar",
+          "Cardboard Recycling: https://www.saskatoon.ca/services-residents/waste-recycling/recycling/cardboard-recycling",
+          "Cart Care: https://www.saskatoon.ca/services-residents/waste-recycling/cart-care",
+          "Christmas Tree Composting: https://www.saskatoon.ca/services-residents/waste-recycling/organics-food-yard-waste/christmas-tree-composting",
+          "Large Waste Pickup Pilot and booking update: https://www.saskatoon.ca/services-residents/waste-recycling/garbage/large-waste-pickup-pilot"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/house-cleaning-saskatoon",
+        "label": "House cleaning help in Saskatoon"
+      },
+      {
+        "href": "/property-maintenance-saskatoon",
+        "label": "Property maintenance in Saskatoon"
+      },
+      {
+        "href": "/furniture-assembly-saskatoon",
+        "label": "Furniture assembly help"
+      },
+      {
+        "href": "/snow-removal-saskatoon",
+        "label": "Snow removal for safe access"
+      }
+    ]
+  },
   "winter-window-condensation-saskatoon": {
     "title": "Winter Window Condensation in Saskatoon: What to Check and Fix",
     "pageTitle": "Winter Window Condensation in Saskatoon: What to Check and Fix | SaskHandy",
