@@ -579,6 +579,16 @@ export default function SignUp() {
               {submitAttempted && Object.keys(errors).length > 0 && (
                 <p className="text-sm text-destructive" role="alert">Please correct the highlighted fields to create your account.</p>
               )}
+              {signUp.error?.data?.code === "CONFLICT" && (
+                <div className="rounded-md border border-border bg-muted/30 p-3 text-sm space-y-2" role="alert">
+                  <p>{signUp.error.message}</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2">
+                    <Link href="/sign-in" className="text-primary underline">Sign in</Link>
+                    <Link href="/forgot-password" className="text-primary underline">Reset password</Link>
+                    <Link href="/support" className="text-primary underline">Contact support</Link>
+                  </div>
+                </div>
+              )}
               <Button
                 type="submit"
                 className="w-full"

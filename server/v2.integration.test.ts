@@ -2,7 +2,7 @@ import {receiveSms,beginSms,updateSmsStatus,isSmsSuppressed,claimChatSms} from "
 import {smsMessages} from "../drizzle/schema";
 import {describe,it,expect,beforeAll,afterAll,vi} from "vitest";
 import {eq,and} from "drizzle-orm";
-import {getDb,closeDb,createJob,getJobById} from "./db";
+import {getDb,closeDb,createJob,getJobById,createLocalUser} from "./db";
 import {appRouter} from "./routers";
 import {checkMatchingWorkflows} from "./jobMatchingWorker";
 import {checkAppointmentReminders} from "./appointmentRouter";
@@ -31,6 +31,41 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
   await db.insert(handymanProfiles).values([{userId:2,bio:"Experienced carpenter providing home installation services.",categories:'["Carpentry"]',serviceArea:"Saskatoon",identityVerificationStatus:"approved",profileImageUrl:"https://example.invalid/p.png"},{userId:4,bio:"Experienced carpenter providing home installation services.",categories:'["Carpentry"]',serviceArea:"Regina",identityVerificationStatus:"approved",profileImageUrl:"https://example.invalid/p.png"}]);
  });
  afterAll(async()=>{vi.unstubAllEnvs();await closeDb();});
+ it("blocks normalized duplicate sign-ups, including concurrent requests, without changing existing rows",async()=>{
+  const db=await getDb();
+  const now=new Date();
+  const person={name:"Registration CI",email:"registration-ci@example.invalid",phoneNumber:"3065550101",passwordHash:"test",userType:"homeowner" as const,termsVersionAccepted:"ci",privacyVersionAccepted:"ci",termsAcceptedAt:now,privacyAcceptedAt:now,ageConfirmedAt:now,marketingOptIn:false};
+  const registered=await createLocalUser(person);
+  expect(registered.phoneNumber).toBe("+13065550101");
+  await expect(createLocalUser({...person,email:" REGISTRATION-CI@EXAMPLE.INVALID ",phoneNumber:"3065550102"})).rejects.toMatchObject({code:"CONFLICT"});
+  await expect(createLocalUser({...person,email:"registration-other@example.invalid",phoneNumber:"+1 (306) 555-0101",userType:"handyman"})).rejects.toMatchObject({code:"CONFLICT"});
+  // Two requests may both begin before either has inserted a user.
+  const parallel=await Promise.allSettled([
+   createLocalUser({...person,email:"registration-race-a@example.invalid",phoneNumber:"3065550103"}),
+   createLocalUser({...person,email:"registration-race-b@example.invalid",phoneNumber:"1 (306) 555-0103"})
+  ]);
+  expect(parallel.filter(result=>result.status==="fulfilled")).toHaveLength(1);
+  expect(parallel.filter(result=>result.status==="rejected")).toMatchObject([{reason:{code:"CONFLICT"}}]);
+  const sameEmail=await Promise.allSettled([
+   createLocalUser({...person,email:"registration-race-email@example.invalid",phoneNumber:"3065550104"}),
+   createLocalUser({...person,email:"REGISTRATION-RACE-EMAIL@example.invalid",phoneNumber:"3065550105"})
+  ]);
+  expect(sameEmail.filter(result=>result.status==="fulfilled")).toHaveLength(1);
+  expect(sameEmail.filter(result=>result.status==="rejected")).toMatchObject([{reason:{code:"CONFLICT"}}]);
+
+  // Pre-existing duplicates and legacy formats must not be modified.
+  await db.insert(users).values([
+    {openId:"ci-legacy-signup-1",name:"Legacy one",email:"registration-legacy@example.invalid",phoneNumber:"(306) 555-0106"},
+    {openId:"ci-legacy-signup-2",name:"Legacy two",email:"registration-legacy@example.invalid",phoneNumber:"+13065550106"},
+    {openId:"deleted_ci_signup",name:"Deleted User",email:"deleted-ci@example.invalid",phoneNumber:"3065550107",userType:"unset"}
+  ]);
+  await expect(createLocalUser({...person,email:"registration-legacy@example.invalid",phoneNumber:"3065550108"})).rejects.toMatchObject({code:"CONFLICT"});
+  await expect(createLocalUser({...person,email:"registration-fresh@example.invalid",phoneNumber:"3065550106"})).rejects.toMatchObject({code:"CONFLICT"});
+  expect(await db.select({id:users.id}).from(users).where(eq(users.email,"registration-legacy@example.invalid"))).toHaveLength(2);
+  expect((await createLocalUser({...person,email:"registration-reused@example.invalid",phoneNumber:"3065550107"})).phoneNumber).toBe("+13065550107");
+  // The lock must be released on both success and conflict.
+  await expect(createLocalUser({...person,email:"registration-final@example.invalid",phoneNumber:"3065550109"})).resolves.toMatchObject({email:"registration-final@example.invalid"});
+ },15000);
  it("corrects external jobs, derives commission and preserves unrelated restrictions",async()=>{
   const db=await getDb(),admin=caller(5,"admin"),pro=caller(2,"handyman");
   vi.stubEnv("SASKHANDY_ACCOUNT_MANAGEMENT","1");
