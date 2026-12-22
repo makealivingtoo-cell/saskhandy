@@ -737,15 +737,6 @@ const authRouter = router({
     .mutation(async ({ input }) => {
       const email = normalizeEmail(input.email);
       const phoneNumber = normalizeRequiredPhoneNumber(input.phoneNumber);
-      const existing = await safeGetUserByEmail(email);
-
-      if (existing) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: "An account with this email already exists",
-        });
-      }
-
       if (input.userType === "handyman" && input.skills.length < 1) {
         throw new TRPCError({
           code: "BAD_REQUEST",

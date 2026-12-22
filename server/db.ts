@@ -2,7 +2,9 @@ import "dotenv/config";
 import {accountCanAcquireWork} from "./accountAccess";
 import { randomBytes } from "crypto";
 import { drizzle } from "drizzle-orm/mysql2";
-import mysql, { type Pool } from "mysql2/promise";
+import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
+import { TRPCError } from "@trpc/server";
+import { normalizePhoneNumber } from "../shared/smsPolicy";
 import { and, desc, eq, gt, inArray, isNull, sql, or } from "drizzle-orm";
 import {
   bids,
@@ -236,39 +238,110 @@ export async function createLocalUser(data: {
   ageConfirmedAt: Date;
   marketingOptIn: boolean;
   marketingOptInAt?: Date | null;
-  phoneNumber?: string | null;
+  phoneNumber: string;
   smsConsent?: boolean;
   smsConsentAt?: Date | null;
   smsOptedOutAt?: Date | null;
 }) {
-  const db = await getDb();
-  const openId = `local_${crypto.randomUUID()}`;
+  const email = data.email.trim().toLowerCase();
+  const phoneNumber = normalizePhoneNumber(data.phoneNumber);
+  if (!phoneNumber) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Please enter a valid phone number." });
+  }
 
-  await db.insert(users).values({
-    openId,
-    name: data.name,
-    email: data.email,
-    passwordHash: data.passwordHash,
-    loginMethod: "local",
-    role: "user",
-    userType: data.userType,
-    emailVerified: false,
-    emailVerifiedAt: null,
-    termsVersionAccepted: data.termsVersionAccepted,
-    privacyVersionAccepted: data.privacyVersionAccepted,
-    termsAcceptedAt: data.termsAcceptedAt,
-    privacyAcceptedAt: data.privacyAcceptedAt,
-    ageConfirmedAt: data.ageConfirmedAt,
-    marketingOptIn: data.marketingOptIn,
-    marketingOptInAt: data.marketingOptInAt ?? null,
-    phoneNumber: data.phoneNumber ?? null,
-    smsConsent: data.smsConsent ?? false,
-    smsConsentAt: data.smsConsentAt ?? null,
-    smsOptedOutAt: data.smsOptedOutAt ?? null,
-    lastSignedIn: new Date(),
-  });
+  await getDb();
+  // Existing duplicate rows must remain intact until an administrator reviews
+  // them. Serialize the check and insert across application instances without
+  // requiring a unique-index migration that would fail on those legacy rows.
+  // MySQL advisory locks belong to a connection, so use that same connection
+  // for every operation and never return it to the pool with a held lock.
+  const connection = await poolInstance!.getConnection();
+  const lockName = "saskhandy:local-signup:v1";
+  let acquired = false;
+  try {
+    const [lock] = await connection.query<RowDataPacket[]>(
+      "SELECT GET_LOCK(?, 5) AS acquired", [lockName]
+    );
+    acquired = Number(lock[0]?.acquired) === 1;
+    if (!acquired) {
+      throw new TRPCError({
+        code: "SERVICE_UNAVAILABLE",
+        message: "Sign-up is temporarily busy. Please try again shortly.",
+      });
+    }
 
-  return (await getUserByOpenId(openId))!;
+    const db = drizzle(connection);
+    // Match legacy formatted numbers as well as the normalized E.164 value.
+    // Keep the same normalization rules used by shared/smsPolicy.
+    const digits = sql`REGEXP_REPLACE(${users.phoneNumber}, '[^0-9]', '')`;
+    const normalizedDigits = sql`CASE
+      WHEN LEFT(TRIM(${users.phoneNumber}), 1) = '+' THEN ${digits}
+      WHEN CHAR_LENGTH(${digits}) = 10 THEN CONCAT('1', ${digits})
+      WHEN CHAR_LENGTH(${digits}) = 11 AND LEFT(${digits}, 1) = '1' THEN ${digits}
+      ELSE NULL END`;
+    const [existing] = await db.select({ id: users.id }).from(users)
+      .where(and(
+        sql`LEFT(${users.openId}, 8) <> 'deleted_'`,
+        or(
+          sql`LOWER(TRIM(${users.email})) = ${email}`,
+          sql`${normalizedDigits} = ${phoneNumber.slice(1)}`
+        )
+      )).limit(1);
+
+    if (existing) {
+      console.info("[Auth] Duplicate sign-up blocked");
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "An account already exists with these details. Please sign in or recover your account.",
+      });
+    }
+
+    const openId = `local_${crypto.randomUUID()}`;
+    await db.insert(users).values({
+      openId,
+      name: data.name,
+      email,
+      passwordHash: data.passwordHash,
+      loginMethod: "local",
+      role: "user",
+      userType: data.userType,
+      emailVerified: false,
+      emailVerifiedAt: null,
+      termsVersionAccepted: data.termsVersionAccepted,
+      privacyVersionAccepted: data.privacyVersionAccepted,
+      termsAcceptedAt: data.termsAcceptedAt,
+      privacyAcceptedAt: data.privacyAcceptedAt,
+      ageConfirmedAt: data.ageConfirmedAt,
+      marketingOptIn: data.marketingOptIn,
+      marketingOptInAt: data.marketingOptInAt ?? null,
+      phoneNumber,
+      smsConsent: data.smsConsent ?? false,
+      smsConsentAt: data.smsConsentAt ?? null,
+      smsOptedOutAt: data.smsOptedOutAt ?? null,
+      lastSignedIn: new Date(),
+    });
+    const [created] = await db.select(authUserSelect).from(users)
+      .where(eq(users.openId, openId)).limit(1);
+    if (!created) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Unable to load your account. Please try signing in or contact support." });
+    }
+    return created;
+  } finally {
+    if (acquired) {
+      try {
+        const [unlock] = await connection.query<RowDataPacket[]>(
+          "SELECT RELEASE_LOCK(?) AS released", [lockName]
+        );
+        if (Number(unlock[0]?.released) === 1) connection.release();
+        else connection.destroy();
+      } catch {
+        connection.destroy();
+      }
+    } else {
+      // Do not recycle a connection if acquiring its lock failed or timed out.
+      connection.destroy();
+    }
+  }
 }
 
 export async function markUserEmailVerified(userId: number) {
