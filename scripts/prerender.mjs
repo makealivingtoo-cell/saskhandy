@@ -26,7 +26,7 @@ const publicPages = {
   "/": {
     title: "Saskatoon Handyman Services & Local Help | SaskHandy",
     description:
-      "Need help with home repairs, assembly or maintenance in Saskatoon? Request local quotes, compare profiles, and choose a professional. Offer your skills on SaskHandy.",
+      "SaskHandy is a Saskatoon handyman marketplace. Request quotes for home repairs, furniture assembly and maintenance, compare profiles and choose local help.",
   },
   "/about": {
     title: "About SaskHandy | Saskatchewan Home Services Marketplace",
@@ -272,6 +272,15 @@ async function main() {
               throw new Error("Service structured data is missing.");
             }
 
+            if (canonicalUrl.startsWith("https://saskhandy.com/blog/")) {
+              const blogSchema = JSON.parse(document.getElementById("saskhandy-blog-schema")?.textContent ?? "null");
+              const article = blogSchema?.["@graph"]?.find((entry) => entry["@type"] === "BlogPosting");
+              const breadcrumbs = blogSchema?.["@graph"]?.find((entry) => entry["@type"] === "BreadcrumbList");
+              if (!article || article.url !== canonicalUrl || !article.headline || !breadcrumbs) {
+                throw new Error("Blog structured data is missing or invalid.");
+              }
+            }
+
             for (const schema of document.querySelectorAll(
               'script[type="application/ld+json"]'
             )) {
@@ -456,6 +465,11 @@ async function main() {
     if(new Set(sitemapRoutes).size!==sitemapRoutes.length)throw new Error("Duplicate sitemap URLs");
     for(const route of sitemapRoutes)if(!routes.includes(route))throw new Error("Sitemap URL not prerendered: "+route);
     for(const route of Object.keys(publicPages))if(!sitemapRoutes.includes(route))throw new Error("Public landing page missing from sitemap: "+route);
+    for (const route of routes) {
+      if (route.startsWith("/blog/") && !sitemapRoutes.includes(route)) {
+        throw new Error("Blog article missing from sitemap: " + route);
+      }
+    }
     // Publish only after every page succeeds.
     await fs.rm(outputDirectory, { recursive: true, force: true });
     await fs.rename(stagingDirectory, outputDirectory);
