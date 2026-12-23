@@ -110,7 +110,7 @@ export default function HomePage() {
     const siteName = "SaskHandy";
     const pageTitle = "Saskatoon Handyman Services & Local Help | SaskHandy";
     const description =
-      "Need help with home repairs, assembly or maintenance in Saskatoon? Request local quotes, compare profiles, and choose a professional. Offer your skills on SaskHandy.";
+      "SaskHandy is a Saskatoon handyman marketplace. Request quotes for home repairs, furniture assembly and maintenance, compare profiles and choose local help.";
 
     document.title = pageTitle;
 
@@ -188,6 +188,8 @@ export default function HomePage() {
       name: "SaskHandy",
       url: `${siteUrl}/`,
       logo: `${siteUrl}/images/favicon.png`,
+      description,
+      areaServed: { "@type": "City", name: "Saskatoon", containedInPlace: { "@type": "AdministrativeArea", name: "Saskatchewan" } },
       sameAs: [facebookPageUrl],
     });
   }, [isAuthenticated, user, navigate]);
@@ -256,11 +258,11 @@ export default function HomePage() {
                 </div>
 
                 <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight text-slate-950 md:text-5xl">
-                  Need a hand with your home?
+                  Find local handyman help in Saskatoon
                 </h1>
 
                 <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
-                  Tell us what needs doing. Get quotes from local professionals, compare your options and manage your job in one place.
+                  SaskHandy connects Saskatoon homeowners with independent local handymen for repairs, furniture assembly, mounting and maintenance. Post a job, compare available quotes and profiles, message before choosing, and pay through SaskHandy.
                 </p>
 
                 <form data-clarity-mask="true" onSubmit={event=>{event.preventDefault();saveRequestStart(requestIdea);trackGrowth("job_request_start","homeowner");navigate("/sign-up");}} className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

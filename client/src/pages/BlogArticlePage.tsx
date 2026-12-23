@@ -13,6 +13,9 @@ type BlogArticle = {
   badge: string;
   intro: string;
   readTime: string;
+  // Set these only to confirmed publication or substantive revision dates (YYYY-MM-DD).
+  datePublished?: string;
+  dateModified?: string;
   sections: {
     heading: string;
     paragraphs: string[];
@@ -806,6 +809,40 @@ export default function BlogArticlePage() {
 
       canonical.setAttribute("href", canonicalUrl);
       setMeta("property", "og:url", canonicalUrl);
+      if (article.datePublished) setMeta("property", "article:published_time", article.datePublished);
+      if (article.dateModified) setMeta("property", "article:modified_time", article.dateModified);
+
+      // Reuse the prerendered script on hydration; remove it when navigating away.
+      const schema = document.getElementById("saskhandy-blog-schema") ?? document.createElement("script");
+      schema.id = "saskhandy-blog-schema";
+      schema.setAttribute("type", "application/ld+json");
+      schema.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BlogPosting",
+            "@id": `${canonicalUrl}#article`,
+            url: canonicalUrl,
+            mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
+            headline: article.title,
+            description: article.metaDescription,
+            inLanguage: "en-CA",
+            publisher: { "@type": "Organization", "@id": `${siteUrl}/#organization`, name: "SaskHandy", url: `${siteUrl}/` },
+            ...(article.datePublished ? { datePublished: article.datePublished } : {}),
+            ...(article.dateModified ? { dateModified: article.dateModified } : {}),
+          },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+              { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/blog` },
+              { "@type": "ListItem", position: 3, name: article.title, item: canonicalUrl },
+            ],
+          },
+        ],
+      });
+      if (!schema.isConnected) document.head.appendChild(schema);
+      cleanups.push(() => schema.remove());
 
       cleanups.push(() => {
         if (!existingCanonical) {
@@ -930,6 +967,13 @@ export default function BlogArticlePage() {
                 {article.title}
               </h1>
 
+              {(article.datePublished || article.dateModified) && (
+                <p className="mt-4 text-sm text-slate-600">
+                  {article.datePublished && <>Published <time dateTime={article.datePublished}>{article.datePublished}</time></>}
+                  {article.datePublished && article.dateModified && " · "}
+                  {article.dateModified && <>Updated <time dateTime={article.dateModified}>{article.dateModified}</time></>}
+                </p>
+              )}
               <p className="mt-6 text-lg leading-8 text-slate-600">{article.intro}</p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -959,11 +1003,19 @@ export default function BlogArticlePage() {
                     </h2>
 
                     <div className="mt-5 space-y-5">
-                      {section.paragraphs.map((paragraph) => (
-                        <p key={paragraph} className="text-base leading-8 text-slate-600">
-                          {paragraph}
-                        </p>
-                      ))}
+                      {section.paragraphs.map((paragraph) => {
+                        // Editorial source lines use "Source title: https://..." format.
+                        const source = paragraph.match(/^(.+?):\s+(https:\/\/[^\s]+)$/);
+                        return (
+                          <p key={paragraph} className="text-base leading-8 text-slate-600">
+                            {source ? (
+                              <a href={source[2]} className="text-emerald-800 underline underline-offset-4 break-words">
+                                {source[1]}
+                              </a>
+                            ) : paragraph}
+                          </p>
+                        );
+                      })}
                     </div>
                   </section>
                 ))}
