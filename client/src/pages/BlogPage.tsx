@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 
 const posts = [
+  {"slug":"saskatoon-after-snowstorm-home-clearing-checklist","title":"After a Saskatoon Snowstorm: What to Clear Beyond Your Driveway","excerpt":"After a major snowfall, prioritize public sidewalks, steps, secondary exits and safe access around your home. Know when to call the City or a qualified professional."},
   {"slug":"saskatoon-holiday-cleanup-2026-2027","title":"Saskatoon Holiday Cleanup: 2026–27 Collection Dates and Home Checklist","excerpt":"Check the revised Christmas and New Year’s collection dates, tree disposal options and ways to plan a safe post-holiday cleanup."},
   {"slug":"winter-window-condensation-saskatoon","title":"Winter Window Condensation in Saskatoon: What to Check and Fix","excerpt":"Learn to distinguish winter condensation from a failed window seal or leak, reduce indoor moisture and request the right repair."},
 {"slug":"furniture-assembly-quote-checklist-saskatoon","title":"Furniture Assembly Quotes in Saskatoon: What to Compare","excerpt":"A good assembly quote describes the furniture, location, scope and any additional setup. Use this checklist when requesting local help."},

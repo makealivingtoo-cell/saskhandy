@@ -24,6 +24,84 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "saskatoon-after-snowstorm-home-clearing-checklist": {
+    "title": "After a Saskatoon Snowstorm: What to Clear Beyond Your Driveway",
+    "pageTitle": "After a Saskatoon Snowstorm: What to Clear Beyond Your Driveway | SaskHandy",
+    "metaDescription": "Saskatoon homeowners can use this post-snowstorm checklist for sidewalks, steps, exits, snowbanks and safe access to gas equipment.",
+    "badge": "Homeowner guide",
+    "intro": "On December 22, 2026, the City of Saskatoon reported approximately 21 centimetres of snow since Monday morning, with drifting complicating the cleanup. A clear driveway is useful, but several less obvious parts of your property also need attention after a major snowfall. Here is a practical checklist for getting your home accessible again, including what to leave to the City or a qualified professional.",
+    "readTime": "4 min read",
+    "sections": [
+      {
+        "heading": "1. Clear the public sidewalk bordering your property",
+        "paragraphs": [
+          "Under Saskatoon’s Sidewalk Clearing Bylaw, residential properties must have adjacent City sidewalks free of snow and ice within 48 hours after snowfall. A corner lot may have sidewalks along both the front and side of the property. The requirement applies to the public sidewalk, not just the path to your front door.",
+          "Work towards an even, wide route that someone using a wheelchair, walker or stroller can navigate. A narrow trench through a deep drift is not the same as an accessible sidewalk. Move the removed snow onto your property instead of pushing it into the street. If you cannot safely clear the sidewalk, arrange help promptly."
+        ]
+      },
+      {
+        "heading": "2. Check steps, ramps and secondary exits",
+        "paragraphs": [
+          "Walk around the accessible parts of your home and identify entrances that may have filled in again due to wind. Make sure the front steps, back door, accessible ramps and emergency exit routes have enough space to be used. Clear the landing and the area where a door swings so it can open properly.",
+          "Look for hard-packed snow or ice in heavily travelled spots. Wear footwear with good grip, use appropriate traction material and avoid rushing to lift large loads. If the surface or exertion makes clearing unsafe, stop and arrange help. If a handrail is loose, keep people away from the unsafe area and have it repaired before relying on it for support."
+        ]
+      },
+      {
+        "heading": "3. Leave room around heating equipment and vents",
+        "paragraphs": [
+          "Snow can pile against the side of a house and conceal outdoor appliance vents. SaskEnergy advises keeping gas meters and exterior vents unobstructed, and leaving a clear path for utility personnel. Never pile cleared snow against gas equipment or use powered snow-clearing machinery near the meter.",
+          "Loose snow on an accessible meter can be gently brushed away with a soft broom, following SaskEnergy’s guidance. Never chip at ice on the equipment, use hot water or attempt a gas repair. If ice cannot be safely removed, contact SaskEnergy at 1-888-700-0427. If you suspect a damaged vent or heating fault, consult a licensed heating contractor. If a carbon monoxide alarm sounds, leave the building, call 911 from outside and wait for responders to confirm it is safe to return."
+        ]
+      },
+      {
+        "heading": "4. Plan for the snow left by street grading",
+        "paragraphs": [
+          "The City’s December 22 update noted that additional drifting can mean previously cleared roads need more attention. A snow ridge may also appear during grading. If a City plow has left a large ridge across the public sidewalk or a residential street is blocked by drifting, contact the Service Saskatoon Customer Care Centre at 306-975-2476 for guidance. Check the City’s Snow and Ice Report for road clearing progress.",
+          "For snow on your own property, identify a storage spot away from entrances, sightlines, meters and vents. Recheck the approach to your garage or walkway after grading and whenever the wind shifts. Avoid climbing onto an icy roof or ladder to remove snow; roof snow loads and ice dams should be assessed by an experienced contractor using appropriate safety equipment."
+        ]
+      },
+      {
+        "heading": "5. Ask for the help you actually need",
+        "paragraphs": [
+          "If the work is too much to do yourself, write down the areas needing attention: the public sidewalk, front and rear paths, steps and driveway entrance. Note snow depth, packed ice, steep surfaces and where the snow can be stored. Mention any restricted areas or access requirements, and agree on whether a second visit or de-icing is included. Share photos taken from a safe location.",
+          "Post a snow clearing or minor maintenance job on SaskHandy to request quotes from independent local professionals in Saskatoon. Confirm a provider’s availability and suitability before relying on a visit. If a neighbour can lend a hand in the meantime, that can also make walking routes safer for everyone."
+        ]
+      },
+      {
+        "heading": "Sources (checked December 23, 2026)",
+        "paragraphs": [
+          "City of Saskatoon, December 22, 2026 snowfall progress update: https://www.saskatoon.ca/news-releases/city-crews-make-progress-clearing-priority-streets-following-significant-snowfall",
+          "City of Saskatoon, Sidewalk Clearing: https://www.saskatoon.ca/moving-around/driving-roadways/winter-road-maintenance/sidewalk-clearing",
+          "City of Saskatoon, Winter Walking & Snow Clearing: https://www.saskatoon.ca/moving-around/walking/winter-walking-snow-clearing",
+          "City of Saskatoon, Snow & Ice Report: https://www.saskatoon.ca/moving-around/driving-roadways/winter-road-maintenance/snow-and-ice-report",
+          "SaskEnergy, Snow and Ice: https://www.saskenergy.com/staying-safe/severe-weather/snow-and-ice",
+          "SaskEnergy, Carbon Monoxide: https://www.saskenergy.com/staying-safe/carbon-monoxide",
+          "Saskatoon Fire Department, Fire and carbon monoxide safety during the winter season, December 9, 2024: https://www.saskatoon.ca/news-releases/fire-and-carbon-monoxide-safety-during-winter-season",
+          "City of Saskatoon, Sidewalk Clearing Bylaw No. 8463: https://www.saskatoon.ca/bylaw/8463",
+          "City of Saskatoon, Sidewalk Clearing brochure (snow windrows and corner lots): https://www.saskatoon.ca/sites/default/files/Snow%20Clearing%20brochure_WEB.pdf",
+          "Government of Canada, Winter weather safety tips: https://www.canada.ca/en/department-national-defence/maple-leaf/defence/2023/12/winter-weather-safety-tips.html"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/snow-removal-saskatoon",
+        "label": "Request snow clearing help in Saskatoon"
+      },
+      {
+        "href": "/blog/snow-removal-quote-checklist-saskatoon",
+        "label": "Snow removal quote checklist"
+      },
+      {
+        "href": "/property-maintenance-saskatoon",
+        "label": "Local property maintenance"
+      },
+      {
+        "href": "/blog/winter-home-maintenance-checklist-saskatoon",
+        "label": "Winter home maintenance guide"
+      }
+    ]
+  },
   "saskatoon-holiday-cleanup-2026-2027": {
     "title": "Saskatoon Holiday Cleanup: 2026–27 Collection Dates and Home Checklist",
     "pageTitle": "Saskatoon Holiday Cleanup: 2026–27 Collection Dates and Home Checklist | SaskHandy",
