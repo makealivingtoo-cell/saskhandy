@@ -119,6 +119,34 @@ try{
     await page.screenshot({path:output+"/"+label+"-booking-quote-ready.png",fullPage:true});
     console.log(label+" quote review and unpaid booking guidance: PASS");
    }
+   if(role==="professional"){
+    await page.goto(origin+"/handyman/dashboard",{waitUntil:"domcontentloaded"});
+    const form=page.locator("section").filter({has:page.getByRole("heading",{name:"Instant booking availability",exact:true})});
+    await form.waitFor({state:"visible",timeout:15000});
+    await form.getByRole("button",{name:/Remove /}).first().click();
+    const dateAt=days=>new Date(Date.now()+days*86400000-6*3600000).toISOString().slice(0,10);
+    const day1=dateAt(label==="mobile"?40:43),day2=dateAt(label==="mobile"?41:44);
+    for(const day of [day1,day2]){await form.getByLabel("Add a date").fill(day);await form.getByRole("button",{name:"Add date",exact:true}).click();}
+    await form.getByLabel("What's included",{exact:false}).fill("CI browser multi-day furniture assembly");
+    await form.getByLabel("Price per appointment",{exact:false}).fill("92");
+    await form.getByLabel("Available from").fill("09:00");
+    await form.getByLabel("Available until").fill("11:30");
+    await form.getByLabel("Break between appointments").selectOption("30");
+    await form.getByText("4 appointments across 2 days",{exact:false}).waitFor();
+    await form.getByText("Preview all times").click();
+    assert(await form.locator("input[type=date],input[type=time]").evaluateAll(inputs=>inputs.every(input=>{const box=input.getBoundingClientRect(),parent=input.parentElement.getBoundingClientRect();return box.left>=parent.left-1&&box.right<=parent.right+1;})),"Date/time control overflow");
+    assert((await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)))<=4,"Availability form page overflow");
+    await page.screenshot({path:output+"/"+label+"-multi-day-availability.png",fullPage:true});
+    await form.getByRole("button",{name:"Publish 4 appointments",exact:true}).click();
+    await page.getByText("4 appointments published.",{exact:true}).waitFor({timeout:15000});
+    await form.getByText("2 available",{exact:false}).first().waitFor();
+    await form.getByRole("button",{name:"Weekly schedule"}).click();
+    await form.getByLabel("First date").fill(day1);
+    await form.getByLabel("Last date").fill(day2);
+    await form.getByRole("button",{name:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(day1+"T12:00:00Z").getUTCDay()],exact:true}).click();
+    await form.getByText("2 appointments across 1 day",{exact:false}).waitFor();
+    console.log(label+" multi-date publishing, weekly preview and native input bounds: PASS");
+   }
    await context.close();
   }
  }

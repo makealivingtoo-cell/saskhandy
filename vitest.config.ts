@@ -15,6 +15,6 @@ export default defineConfig({
   test: {
     environment: "node",
     setupFiles: ["./server/testSetup.ts"],
-    include: ["server/**/*.test.ts", "server/**/*.spec.ts", "shared/accountModeration.test.ts", "shared/commissionPolicy.test.ts", "shared/registrationValidation.test.ts"],
+    include: ["server/**/*.test.ts", "server/**/*.spec.ts", "shared/accountModeration.test.ts", "shared/bookingSchedule.test.ts", "shared/commissionPolicy.test.ts", "shared/registrationValidation.test.ts"],
   },
 });
