@@ -24,9 +24,10 @@ import {
   Search,
   Shield,
   User,
+  Users,
 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { MessagesCounterBadge, NotificationBell } from "@/components/NotificationBell";
@@ -55,6 +56,14 @@ const HANDYMAN_NAV: NavItem[] = [
   { href: "/handyman/earnings", label: "Earnings", icon: DollarSign },
   { href: "/handyman/profile", label: "Profile", icon: User },
   { href: "/support", label: "Support", icon: LifeBuoy },
+];
+
+const ADMIN_BOTTOM_NAV: NavItem[] = [
+  { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin?view=jobs", label: "Jobs", icon: Briefcase },
+  { href: "/admin?view=users", label: "Users", icon: Users },
+  { href: "/admin/sms", label: "SMS", icon: MessageSquare },
+  { href: "/admin/support", label: "Support", icon: LifeBuoy },
 ];
 
 const HOMEOWNER_BOTTOM_NAV = HOMEOWNER_NAV.filter((item) =>
@@ -93,6 +102,9 @@ function isActiveRoute(location: string, href: string) {
 export function AppLayout({ children, title }: AppLayoutProps) {
   const { user, logout, isLoggingOut } = useAuth();
   const [location] = useLocation();
+  const search = useSearch();
+  const adminWorkspace = user?.role === "admin" && (location === "/admin" || location.startsWith("/admin/"));
+  const adminView = new URLSearchParams(search).get("view") ?? "overview";
   const [isTextInputFocused, setIsTextInputFocused] = useState(false);
 
   const homeStatus = trpc.myHome.status.useQuery(undefined, {
@@ -103,8 +115,8 @@ export function AppLayout({ children, title }: AppLayoutProps) {
   const navItems = user?.userType === "handyman" ? HANDYMAN_NAV : showMyHome
     ? [...HOMEOWNER_NAV.slice(0, 2), MY_HOME_NAV, ...HOMEOWNER_NAV.slice(2)]
     : HOMEOWNER_NAV;
-  const visibleNavItems = !user ? [] : user.role === "admin" ? navItems.filter((item) => item.href !== "/support") : navItems;
-  const bottomNavItems =
+  const visibleNavItems = !user ? [] : adminWorkspace ? [{...navItems[0],label:"My dashboard"}] : user.role === "admin" ? navItems.filter((item) => item.href !== "/support") : navItems;
+  const bottomNavItems = adminWorkspace ? ADMIN_BOTTOM_NAV :
     user?.userType === "handyman" ? HANDYMAN_BOTTOM_NAV : showMyHome ? [{...HOMEOWNER_BOTTOM_NAV[0],mobileLabel:"Jobs"}, HOMEOWNER_BOTTOM_NAV[1], MY_HOME_NAV, HOMEOWNER_BOTTOM_NAV[2]] : HOMEOWNER_BOTTOM_NAV;
 
   const { data: handymanProfile } = trpc.handymanProfiles.get.useQuery(undefined, {
@@ -156,7 +168,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:p-3 focus:rounded-lg focus:outline-primary">Skip to content</a>
       <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-b border-border/60 shadow-sm">
         <div className="container flex items-center justify-between h-14">
-          <Link href={!user ? "/" : user.userType === "handyman" ? "/handyman/dashboard" : "/dashboard"}>
+          <Link href={adminWorkspace ? "/admin" : !user ? "/" : user.userType === "handyman" ? "/handyman/dashboard" : "/dashboard"}>
             <div className="flex items-center gap-2 cursor-pointer">
               <div className="w-7 h-7 bg-primary rounded-md flex items-center justify-center">
                 <Hammer className="w-3.5 h-3.5 text-primary-foreground" />

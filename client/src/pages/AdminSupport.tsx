@@ -1,8 +1,10 @@
+import {useAuth} from "@/_core/hooks/useAuth";
+import {AdminWorkspace} from "@/components/AdminWorkspace";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
-import { Loader2, Mail, MessageSquare, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, MessageSquare, Send, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
@@ -24,15 +26,19 @@ function getSubmitterUserType(ticket: any) {
 
 
 export default function AdminSupportPage() {
+  const {user,loading}=useAuth();
+  const isAdmin=user?.role==="admin";
   const utils = trpc.useUtils();
 
   const { data: tickets = [], isLoading } = trpc.support.getAll.useQuery(undefined, {
+    enabled:isAdmin,
     refetchInterval: 10000,
     refetchOnWindowFocus: true,
   });
 
   const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
   const [reply, setReply] = useState("");
+  const [showTicket,setShowTicket]=useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | TicketStatus>("all");
 
   const filteredTickets = useMemo(() => {
@@ -48,7 +54,7 @@ export default function AdminSupportPage() {
   const { data: messages = [], isLoading: messagesLoading } = trpc.support.getMessages.useQuery(
     { ticketId: selectedTicketId ?? 0 },
     {
-      enabled: !!selectedTicketId,
+      enabled: isAdmin && !!selectedTicketId,
       refetchInterval: 5000,
       refetchOnWindowFocus: true,
     }
@@ -90,10 +96,12 @@ export default function AdminSupportPage() {
     "Thanks — we’ve received your message and will follow up soon.",
   ];
 
+  if(loading)return <AppLayout><p>Loading…</p></AppLayout>;
+  if(!isAdmin)return <AppLayout><p>Access denied. You do not have admin privileges.</p></AppLayout>;
   return (
-    <AppLayout title="Support Inbox">
-      <div className="grid lg:grid-cols-[360px_1fr] gap-6">
-        <div className="bg-white rounded-2xl border border-border/60 shadow-sm p-4">
+    <AdminWorkspace section="support">
+      <div className="grid min-w-0 xl:grid-cols-[minmax(240px,320px)_minmax(0,1fr)] gap-4">
+        <div className={cn("min-w-0 bg-white rounded-2xl border border-border/60 shadow-sm p-4",showTicket&&"hidden xl:block")}>
           <div className="flex items-center justify-between gap-3 mb-4">
             <h2 className="font-semibold text-foreground">Tickets</h2>
             <span className="text-xs text-muted-foreground">{filteredTickets.length} shown</span>
@@ -137,7 +145,12 @@ export default function AdminSupportPage() {
                 <button
                   key={ticket.id}
                   type="button"
-                  onClick={() => setSelectedTicketId(ticket.id)}
+                  disabled={sendReply.isPending}
+                  onClick={() => {
+                    if(ticket.id!==selectedTicketId&&reply.trim()&&!window.confirm("Discard your unsent reply?"))return;
+                    if(ticket.id!==selectedTicketId)setReply("");
+                    setSelectedTicketId(ticket.id);setShowTicket(true);window.scrollTo({top:0,behavior:"instant"});
+                  }}
                   className={cn(
                     "w-full text-left rounded-xl border p-3 transition-colors",
                     selectedTicketId === ticket.id
@@ -202,17 +215,17 @@ export default function AdminSupportPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-border/60 shadow-sm p-6">
+        <div className={cn("min-w-0 bg-white rounded-2xl border border-border/60 shadow-sm p-4 sm:p-6",!showTicket&&"hidden xl:block")}>
           {!selectedTicket ? (
             <div className="text-center py-20">
               <MessageSquare className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
               <p className="text-sm font-medium text-foreground mb-1">No ticket selected</p>
               <p className="text-sm text-muted-foreground">
-                Choose a support ticket from the left to view and reply.
+                Choose a support ticket to view and reply.
               </p>
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-5"><Button type="button" variant="ghost" size="sm" className="xl:hidden" onClick={()=>{setShowTicket(false);window.scrollTo({top:0,behavior:"instant"});}}><ArrowLeft className="size-4 mr-1"/>Back to tickets</Button>
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div>
                   <h2 className="font-semibold text-foreground">{selectedTicket.subject}</h2>
@@ -306,7 +319,7 @@ export default function AdminSupportPage() {
                           ? "Admin"
                           : msg.senderName || getSubmitterLabel(selectedTicket)}
                       </p>
-                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                      <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
                       <p className="text-[11px] opacity-80 mt-2">
                         {formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true })}
                       </p>
@@ -374,6 +387,6 @@ export default function AdminSupportPage() {
           )}
         </div>
       </div>
-    </AppLayout>
+    </AdminWorkspace>
   );
 }
