@@ -147,6 +147,52 @@ try{
     await form.getByText("2 appointments across 1 day",{exact:false}).waitFor();
     console.log(label+" multi-date publishing, weekly preview and native input bounds: PASS");
    }
+   if(role==="admin"){
+    await page.goto(origin+"/admin",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Needs attention",exact:true}).waitFor({timeout:15000});
+    assert.equal(await page.locator(".admin-responsive-table").count(),0,"Admin overview must not mount directories");
+    const openWorkspace=async(view,labelText)=>{
+      if(width<1024)await page.getByLabel("Admin Panel · Switch workspace").selectOption(view);
+      else await page.getByRole("navigation",{name:"Admin workspaces"}).getByRole("link",{name:labelText,exact:true}).click();
+      await page.getByRole("heading",{name:labelText,exact:true}).first().waitFor({timeout:15000});
+    };
+    await page.screenshot({path:output+"/"+label+"-admin-overview.png",fullPage:true});
+    await openWorkspace("users","Users");
+    const userSearch=page.getByRole("textbox",{name:"Search users by name, email, phone or ID"});
+    await userSearch.fill("CI homeowner");
+    await page.locator(".admin-responsive-table").getByText("CI homeowner",{exact:true}).waitFor({timeout:15000});
+    assert.equal(await page.locator(".admin-responsive-table tbody tr").count(),1,"User search must narrow the directory");
+    assert(await page.locator(".admin-table-shell").evaluate(e=>e.scrollWidth<=e.clientWidth+4),"User directory should not require horizontal scrolling");
+    await page.screenshot({path:output+"/"+label+"-admin-users-search.png",fullPage:true});
+    await openWorkspace("jobs","Jobs");
+    const jobSearch=page.getByRole("textbox",{name:"Search jobs by title, ID, homeowner or phone"});
+    await jobSearch.fill("CI booking clarity - quote ready");
+    await page.getByText("CI booking clarity - quote ready",{exact:true}).waitFor({timeout:15000});
+    assert.equal(await page.locator(".admin-responsive-table tbody tr").count(),1,"Job search must narrow the directory");
+    assert(await page.locator(".admin-table-shell").evaluate(e=>e.scrollWidth<=e.clientWidth+4),"Job directory should not require horizontal scrolling");
+    await page.getByRole("navigation",{name:"Jobs sections"}).getByRole("link",{name:"Expired jobs",exact:true}).click();
+    await page.getByRole("heading",{name:/Expired Jobs/}).waitFor();
+    await openWorkspace("referrals","Referrals");
+    await page.getByText("Referral follow-up queue",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Send referral",exact:true}).count(),0,"Referral queue must not mount the create form");
+    await page.getByRole("navigation",{name:"Referrals sections"}).getByRole("link",{name:"Create referral",exact:true}).click();
+    await page.getByRole("button",{name:"Send referral",exact:true}).waitFor();
+    await openWorkspace("verification","Verification");
+    await page.getByRole("navigation",{name:"Verification sections"}).getByRole("link",{name:"Insurance",exact:true}).click();
+    await page.getByRole("heading",{name:/Insurance Review/}).first().waitFor();
+    await openWorkspace("finance","Payments & commission");
+    await page.getByRole("heading",{name:/Payout Requests/}).first().waitFor();
+    await openWorkspace("safety","Safety & disputes");
+    await page.getByRole("navigation",{name:"Safety & disputes sections"}).getByRole("link",{name:"Disputes",exact:true}).click();
+    await page.getByRole("heading",{name:/Open Disputes/}).waitFor();
+    await openWorkspace("operations","Booking & matching");
+    await page.getByRole("navigation",{name:"Booking & matching sections"}).getByRole("link",{name:"Matching",exact:true}).click();
+    await page.getByRole("heading",{name:"Matching operations",exact:true}).waitFor();
+    await openWorkspace("support","Support inbox");
+    await page.getByRole("heading",{name:"Tickets",exact:true}).waitFor();
+    assert((await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)))<=4,"Admin workspace page overflow");
+    console.log(label+" admin navigation, searchable directories, focused queues and mobile table bounds: PASS");
+   }
    await context.close();
   }
  }
