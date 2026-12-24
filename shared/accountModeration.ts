@@ -10,7 +10,7 @@ export function effectiveAccountStatus(state: {status: AccountStatus; expiresAt:
 // Read access, support, disputes and earned payouts are preserved.
 const newWork = new Set([
   "auth.setUserType", "bids.create", "quotes.create", "quotes.send",
-  "referralJobs.accept", "instantBooking.publish", "appointments.setAvailability",
+  "referralJobs.accept", "instantBooking.publish", "instantBooking.publishSchedule", "appointments.setAvailability",
   "serviceWorkflows.proposeAddition", "jobs.create", "instantBooking.reserve"
 ]);
 const allowedWhileLocked = new Set([
@@ -19,7 +19,7 @@ const allowedWhileLocked = new Set([
   "payments.requestPayout", "workReviews.markReady", "jobs.updateStatus",
   "quotes.complete", "quotes.cancelSent", "quotes.deleteDraft", "referralJobs.decline",
   "referralJobs.recordActivity", "messages.create", "appointments.propose",
-  "appointments.respond", "appointments.cancel", "instantBooking.withdraw",
+  "appointments.respond", "appointments.cancel", "instantBooking.withdraw", "instantBooking.withdrawMany",
   "commission.checkout", "commission.refresh", "commission.dispute", "auth.deleteMyAccount", "serviceWorkflows.reportMissed", "reviews.create"
 ]);
 export function accountActionAllowed(status: AccountStatus, path: string, type: string): boolean {

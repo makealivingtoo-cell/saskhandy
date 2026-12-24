@@ -1,14 +1,15 @@
 import {stripe,retrievePaymentIntent} from "./stripe";
 import {matchesIntent} from "../shared/paymentIntegrity";
 import {reconcilePayment} from "./paymentReconciliation";
-import {and,eq,gt,lt,lte,inArray,asc,isNull} from "drizzle-orm";
+import {and,eq,gt,gte,lt,lte,inArray,asc,isNull,notInArray} from "drizzle-orm";
 import {z} from "zod";
 import {TRPCError} from "@trpc/server";
 import {router,protectedProcedure,publicProcedure} from "./_core/trpc";
 import {getDb} from "./db";
 import {instantSlots,users,handymanProfiles,professionalAvailability,jobAppointments,jobs,bids,payments,notifications} from "../drizzle/schema";
 import {BOOKABLE_SERVICES,bookingEnabled,validSlotPrice,splitPrice,priceRange} from "../shared/instantBooking";
-import {validAppointmentWindow} from "../shared/appointmentPolicy";
+import {intervalsOverlap} from "../shared/appointmentPolicy";
+import {localDateBounds,planBookingSchedule,validBookingWindow,MAX_BOOKING_SLOTS,type BookingWindow} from "../shared/bookingSchedule";
 import {eligibleForJobInvitation} from "../shared/jobMatching";
 const service=z.enum(Object.keys(BOOKABLE_SERVICES) as [keyof typeof BOOKABLE_SERVICES,...(keyof typeof BOOKABLE_SERVICES)[]]);
 const id=z.number().int().positive();
@@ -26,12 +27,41 @@ async function overlaps(tx:Tx,handymanId:number,start:Date,end:Date){
  const conflict=await tx.select({id:jobAppointments.jobId}).from(jobAppointments).innerJoin(jobs,eq(jobs.id,jobAppointments.jobId)).where(and(eq(jobAppointments.handymanId,handymanId),eq(jobAppointments.status,"confirmed"),inArray(jobs.status,["awaiting_payment","in_progress"]),lt(jobAppointments.startAt,end),gt(jobAppointments.endAt,start))).limit(1).for("update");
  return !!conflict.length;
 }
+const listing=z.object({service,scope:z.string().trim().min(5).max(500),price:z.number().refine(validSlotPrice)});
+const daily=z.object({start:z.string().max(5),end:z.string().max(5),duration:z.number().int(),gap:z.number().int()});
+const scheduleInput=z.discriminatedUnion("mode",[
+ daily.extend({mode:z.literal("dates"),dates:z.array(z.string().max(10)).min(1).max(61)}),
+ daily.extend({mode:z.literal("weekly"),from:z.string().max(10),through:z.string().max(10),weekdays:z.array(z.number().int().min(0).max(6)).min(1).max(7)})
+]);
+async function publishWindows(handymanId:number,input:z.infer<typeof listing>,windows:BookingWindow[]){
+ const db=await getDb();
+ return db.transaction(async tx=>{
+  if(!await eligible(tx,handymanId,input.service))throw new TRPCError({code:"FORBIDDEN",message:"Complete your verified profile, service category and Saskatoon service area before publishing."});
+  const now=new Date();
+  if(!windows.length||windows.length>MAX_BOOKING_SLOTS||windows.some(w=>!validBookingWindow(w.startAt,w.endAt,now)))
+    throw new TRPCError({code:"BAD_REQUEST",message:"Choose a 30-minute to 4-hour slot at least one hour ahead, within 60 days."});
+  // Both publishing and reservations lock the professional first. All services share the same calendar.
+  const available=await tx.select({startAt:instantSlots.startAt,endAt:instantSlots.endAt}).from(instantSlots)
+   .where(and(eq(instantSlots.handymanId,handymanId),eq(instantSlots.status,"available"),gt(instantSlots.endAt,now))).for("update");
+  if(available.length+windows.length>MAX_BOOKING_SLOTS)throw new TRPCError({code:"BAD_REQUEST",message:"You can have up to 200 upcoming available appointments. Withdraw unused times or shorten the schedule."});
+  const first=windows[0].startAt,last=windows[windows.length-1].endAt;
+  const confirmed=await tx.select({startAt:jobAppointments.startAt,endAt:jobAppointments.endAt}).from(jobAppointments)
+   .innerJoin(jobs,eq(jobs.id,jobAppointments.jobId)).where(and(eq(jobAppointments.handymanId,handymanId),eq(jobAppointments.status,"confirmed"),inArray(jobs.status,["awaiting_payment","in_progress"]),lt(jobAppointments.startAt,last),gt(jobAppointments.endAt,first))).for("update");
+  const occupied=[...available,...confirmed];
+  const clash=windows.find(w=>occupied.some(o=>o.startAt&&o.endAt&&intervalsOverlap(w.startAt,w.endAt,o.startAt,o.endAt)));
+  if(clash)throw new TRPCError({code:"CONFLICT",message:"An appointment overlaps existing availability or a confirmed booking: "+new Intl.DateTimeFormat("en-CA",{timeZone:"America/Regina",dateStyle:"medium",timeStyle:"short"}).format(clash.startAt)+". Nothing was published; adjust the dates or times."});
+  await tx.insert(instantSlots).values(windows.map(w=>({handymanId,service:input.service,scope:input.scope,price:input.price.toFixed(2),...w})));
+  return {success:true,count:windows.length};
+ });
+}
 export const instantBookingRouter=router({
- catalog:publicProcedure.query(async()=>{
+ catalog:publicProcedure.input(z.object({service:service.optional(),handymanId:id.optional(),date:z.string().max(10).optional()}).optional()).query(async({input})=>{
   if(!bookingEnabled())return {enabled:false,slots:[],guidance:[]};
   const db=await getDb(),now=new Date(Date.now()+3600000);
-  const rows=await db.select({slot:instantSlots,profile:handymanProfiles,user:users,availability:professionalAvailability}).from(instantSlots).innerJoin(users,eq(users.id,instantSlots.handymanId)).innerJoin(handymanProfiles,eq(handymanProfiles.userId,users.id)).leftJoin(professionalAvailability,eq(professionalAvailability.handymanId,users.id)).where(and(eq(instantSlots.status,"available"),gt(instantSlots.startAt,now),eq(users.userType,"handyman"),eq(users.emailVerified,true))).orderBy(asc(instantSlots.startAt)).limit(100);
+  let bounds:ReturnType<typeof localDateBounds>|undefined;
+  try{if(input?.date)bounds=localDateBounds(input.date);}catch(e){throw new TRPCError({code:"BAD_REQUEST",message:(e as Error).message});}
   const restricted=await restrictedAccountIds(db);
+  const rows=await db.select({slot:instantSlots,profile:handymanProfiles,user:users,availability:professionalAvailability}).from(instantSlots).innerJoin(users,eq(users.id,instantSlots.handymanId)).innerJoin(handymanProfiles,eq(handymanProfiles.userId,users.id)).leftJoin(professionalAvailability,eq(professionalAvailability.handymanId,users.id)).where(and(eq(instantSlots.status,"available"),gt(instantSlots.startAt,now),eq(users.userType,"handyman"),eq(users.emailVerified,true),input?.service?eq(instantSlots.service,input.service):undefined,input?.handymanId?eq(instantSlots.handymanId,input.handymanId):undefined,bounds?gte(instantSlots.startAt,bounds.startAt):undefined,bounds?lt(instantSlots.startAt,bounds.endAt):undefined,restricted.size?notInArray(users.id,[...restricted]):undefined)).orderBy(asc(instantSlots.startAt),asc(instantSlots.id)).limit(100);
   const slots=rows.filter(({slot,profile,user,availability})=>!restricted.has(user.id)&&Object.hasOwn(BOOKABLE_SERVICES,slot.service)&&!!user.name&&!!profile.profileImageUrl&&!!profile.bio&&profile.bio.trim().length>=25&&availability?.acceptingJobs!==false&&eligibleForJobInvitation(profile,{category:BOOKABLE_SERVICES[slot.service as keyof typeof BOOKABLE_SERVICES].category,location:"Saskatoon"})).map(({slot,user})=>({id:slot.id,handymanId:slot.handymanId,name:user.name,service:slot.service,scope:slot.scope,price:slot.price,startAt:slot.startAt,endAt:slot.endAt}));
   // Public guidance is a range of real listed offers, not a prediction for an unknown job.
   return {enabled:true,slots,guidance:Object.keys(BOOKABLE_SERVICES).map(key=>({service:key,range:priceRange(slots.filter(s=>s.service===key))}))};
@@ -39,22 +69,27 @@ export const instantBookingRouter=router({
  mine:protectedProcedure.query(async({ctx})=>{
   if(ctx.user.userType!=="handyman")throw new TRPCError({code:"FORBIDDEN"});
   if(!bookingEnabled())return {enabled:false,slots:[]};
-  const db=await getDb();return {enabled:true,slots:await db.select().from(instantSlots).where(eq(instantSlots.handymanId,ctx.user.id)).orderBy(asc(instantSlots.startAt)).limit(100)};
+  const db=await getDb();return {enabled:true,slots:await db.select().from(instantSlots).where(and(eq(instantSlots.handymanId,ctx.user.id),inArray(instantSlots.status,["available","reserved"]),gt(instantSlots.endAt,new Date()))).orderBy(asc(instantSlots.startAt),asc(instantSlots.id))};
  }),
- publish:protectedProcedure.input(z.object({service,scope:z.string().trim().min(5).max(500),price:z.number().refine(validSlotPrice),startAt:z.string().datetime(),endAt:z.string().datetime()})).mutation(async({ctx,input})=>{
+ publish:protectedProcedure.input(listing.extend({startAt:z.string().datetime(),endAt:z.string().datetime()})).mutation(async({ctx,input})=>{
   requireEnabled();if(ctx.user.userType!=="handyman")throw new TRPCError({code:"FORBIDDEN"});
-  const start=new Date(input.startAt),end=new Date(input.endAt),now=new Date();
-  if(!validAppointmentWindow(start,end,now)||start.getTime()<now.getTime()+3600000||start.getTime()>now.getTime()+60*86400000||end.getTime()-start.getTime()>4*3600000)throw new TRPCError({code:"BAD_REQUEST",message:"Choose a 30-minute to 4-hour slot at least one hour ahead, within 60 days."});
-  const db=await getDb();await db.transaction(async tx=>{
-   if(!await eligible(tx,ctx.user.id,input.service))throw new TRPCError({code:"FORBIDDEN",message:"Complete your verified profile, service category and Saskatoon service area before publishing."});
-   const conflict=await tx.select({id:instantSlots.id}).from(instantSlots).where(and(eq(instantSlots.handymanId,ctx.user.id),eq(instantSlots.status,"available"),lt(instantSlots.startAt,end),gt(instantSlots.endAt,start))).limit(1).for("update");
-   if(conflict.length||await overlaps(tx,ctx.user.id,start,end))throw new TRPCError({code:"CONFLICT",message:"That time overlaps another available or reserved appointment."});
-   await tx.insert(instantSlots).values({handymanId:ctx.user.id,service:input.service,scope:input.scope,price:input.price.toFixed(2),startAt:start,endAt:end});
-  });return {success:true};
+  return publishWindows(ctx.user.id,input,[{startAt:new Date(input.startAt),endAt:new Date(input.endAt)}]);
+ }),
+ publishSchedule:protectedProcedure.input(listing.extend({schedule:scheduleInput})).mutation(async({ctx,input})=>{
+  requireEnabled();if(ctx.user.userType!=="handyman")throw new TRPCError({code:"FORBIDDEN"});
+  let windows:BookingWindow[];
+  try{windows=planBookingSchedule(input.schedule);}catch(e){throw new TRPCError({code:"BAD_REQUEST",message:(e as Error).message});}
+  return publishWindows(ctx.user.id,input,windows);
  }),
  withdraw:protectedProcedure.input(z.object({id})).mutation(async({ctx,input})=>{
   requireEnabled();if(ctx.user.userType!=="handyman")throw new TRPCError({code:"FORBIDDEN"});const db=await getDb();
   await db.update(instantSlots).set({status:"withdrawn"}).where(and(eq(instantSlots.id,input.id),eq(instantSlots.handymanId,ctx.user.id),eq(instantSlots.status,"available")));return {success:true};
+ }),
+ withdrawMany:protectedProcedure.input(z.object({ids:z.array(id).min(1).max(MAX_BOOKING_SLOTS)})).mutation(async({ctx,input})=>{
+  requireEnabled();if(ctx.user.userType!=="handyman")throw new TRPCError({code:"FORBIDDEN"});
+  const db=await getDb();
+  const [result]=await db.update(instantSlots).set({status:"withdrawn"}).where(and(inArray(instantSlots.id,input.ids),eq(instantSlots.handymanId,ctx.user.id),eq(instantSlots.status,"available")));
+  return {success:true,count:result.affectedRows};
  }),
  reserve:protectedProcedure.input(z.object({id,expectedPrice:z.number().refine(validSlotPrice),acceptedScope:z.literal(true)})).mutation(async({ctx,input})=>{
   requireEnabled();if(ctx.user.userType!=="homeowner"||!ctx.user.emailVerified)throw new TRPCError({code:"FORBIDDEN",message:"Verify your homeowner account before booking."});

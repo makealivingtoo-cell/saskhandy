@@ -3,7 +3,8 @@ import {z} from "zod";
 import {TRPCError} from "@trpc/server";
 import {router,protectedProcedure} from "./_core/trpc";
 import {getDb} from "./db";
-import {jobs,users,jobAppointments,notifications,professionalAvailability} from "../drizzle/schema";
+import {jobs,users,jobAppointments,notifications,professionalAvailability,instantSlots} from "../drizzle/schema";
+import {bookingEnabled} from "../shared/instantBooking";
 import {validAppointmentWindow,canRespondToProposal} from "../shared/appointmentPolicy";
 export const appointmentsEnabled=()=>process.env.SASKHANDY_V2_APPOINTMENTS==="1";
 function requireEnabled(){if(!appointmentsEnabled())throw new TRPCError({code:"PRECONDITION_FAILED",message:"Appointment scheduling is not available yet."});}
@@ -60,6 +61,8 @@ export const appointmentRouter=router({
     if(!validAppointmentWindow(appointment.proposedStartAt,appointment.proposedEndAt,new Date()))throw new TRPCError({code:"BAD_REQUEST",message:"This time is no longer available. Suggest another time."});
     const clash=await tx.select({id:jobAppointments.jobId}).from(jobAppointments).innerJoin(jobs,eq(jobs.id,jobAppointments.jobId)).where(and(eq(jobAppointments.handymanId,job.selectedHandymanId!),ne(jobAppointments.jobId,job.id),eq(jobAppointments.status,"confirmed"),inArray(jobs.status,["awaiting_payment","in_progress"]),lt(jobAppointments.startAt,appointment.proposedEndAt),gt(jobAppointments.endAt,appointment.proposedStartAt))).limit(1).for("update");
     if(clash.length)throw new TRPCError({code:"CONFLICT",message:"The professional already has a confirmed appointment at that time. Suggest another time."});
+    // Confirming a custom job takes precedence over unbooked public offers; existing reservations stay intact.
+    if(bookingEnabled())await tx.update(instantSlots).set({status:"withdrawn"}).where(and(eq(instantSlots.handymanId,job.selectedHandymanId!),eq(instantSlots.status,"available"),lt(instantSlots.startAt,appointment.proposedEndAt),gt(instantSlots.endAt,appointment.proposedStartAt)));
    }
    await tx.update(jobAppointments).set({status:input.accept?"confirmed":appointment.status==="confirmed"?"confirmed":"cancelled",...(input.accept?{startAt:appointment.proposedStartAt,endAt:appointment.proposedEndAt,reminderSentAt:null}:{}),proposedStartAt:null,proposedEndAt:null,proposedBy:null,version:appointment.version+1}).where(eq(jobAppointments.jobId,job.id));
    await notifyAppointment(tx,job.id,other,job.homeownerId,input.accept?"Appointment confirmed":"Appointment proposal declined",input.accept?`Your appointment for "${job.title}" is confirmed. View the agreed time in your job.`:`The proposed time for "${job.title}" was declined. You can suggest another time.`);

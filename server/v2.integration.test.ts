@@ -16,6 +16,7 @@ import {stripe,retrievePaymentIntent} from "./stripe";
 import type Stripe from "stripe";
 import {reconcileCommissionCheckout} from "./commissionRouter";
 import {instantSlots} from "../drizzle/schema";
+import {saskatoonDate} from "../shared/bookingSchedule";
 import {sendNewJobPostedEmail} from "./email";
 import {users,handymanProfiles,jobs,bids,payments,quotes,jobMatchRuns,jobMatchInvitations,notifications} from "../drizzle/schema";
 import type {TrpcContext} from "./_core/context";
@@ -331,6 +332,39 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
   vi.mocked(retrievePaymentIntent).mockResolvedValueOnce({...intent,status:"processing"});expect(await reconcileExpiredBooking(jobId,1)).toBe(false);
   vi.mocked(retrievePaymentIntent).mockResolvedValueOnce(intent);vi.mocked(stripe.paymentIntents.cancel).mockResolvedValueOnce({...intent,status:"canceled"} as Stripe.Response<Stripe.PaymentIntent>);
   expect(await reconcileExpiredBooking(jobId,1)).toBe(true);expect((await getJobById(jobId))?.status).toBe("cancelled");
+ });
+ it("publishes multiple days atomically, filters dates, and only withdraws unreserved owned slots",async()=>{
+  const db=await getDb(),pro=caller(2,"handyman"),owner=caller(1);
+  const dateAt=(days:number)=>saskatoonDate(new Date(Date.now()+days*86400000));
+  const first=dateAt(20),second=dateAt(21),third=dateAt(22);
+  const listing={service:"assembly" as const,scope:"CI multi-day assembly",price:91,schedule:{mode:"dates" as const,dates:[first,second],start:"09:00",end:"11:30",duration:60,gap:30}};
+  await expect(owner.instantBooking.publishSchedule(listing)).rejects.toMatchObject({code:"FORBIDDEN"});
+  expect(await pro.instantBooking.publishSchedule(listing)).toMatchObject({count:4});
+  const offers=(await owner.instantBooking.catalog({handymanId:2,service:"assembly",date:first})).slots;
+  expect(offers).toHaveLength(2);expect(offers.every(s=>s.scope===listing.scope&&Number(s.price)===91)).toBe(true);
+  // A conflict on the first day must leave the otherwise-free third day untouched.
+  await expect(pro.instantBooking.publishSchedule({...listing,service:"carpentry",schedule:{...listing.schedule,dates:[first,third]}})).rejects.toMatchObject({code:"CONFLICT"});
+  expect((await owner.instantBooking.catalog({handymanId:2,date:third})).slots).toHaveLength(0);
+  const {jobId}=await owner.instantBooking.reserve({id:offers[0].id,expectedPrice:91,acceptedScope:true});
+  expect(await caller(4,"handyman").instantBooking.withdrawMany({ids:offers.map(s=>s.id)})).toMatchObject({count:0});
+  expect(await pro.instantBooking.withdrawMany({ids:offers.map(s=>s.id)})).toMatchObject({count:1});
+  const reserved=(await pro.instantBooking.mine()).slots.find(s=>s.id===offers[0].id);
+  expect(reserved?.status).toBe("reserved");
+  await expect(pro.instantBooking.publishSchedule({...listing,schedule:{...listing.schedule,dates:[first],end:"10:00"}})).rejects.toMatchObject({code:"CONFLICT"});
+  await owner.instantBooking.cancelHold({jobId});
+  const otherOffers=(await owner.instantBooking.catalog({handymanId:2,date:second})).slots;
+  const customJob=await createJob({...jobData,status:"in_progress",selectedHandymanId:2});
+  await owner.appointments.propose({jobId:customJob,version:0,startAt:otherOffers[0].startAt.toISOString(),endAt:otherOffers[0].endAt.toISOString()});
+  await pro.appointments.respond({jobId:customJob,version:1,accept:true});
+  expect((await owner.instantBooking.catalog({handymanId:2,date:second})).slots.map(s=>s.id)).toEqual([otherOffers[1].id]);
+  await owner.appointments.cancel({jobId:customJob,version:2});
+  await pro.instantBooking.withdrawMany({ids:[otherOffers[1].id]});
+  // Concurrent overlapping publishes cannot both succeed.
+  const race={...listing,schedule:{...listing.schedule,dates:[third],end:"10:00"}};
+  const results=await Promise.allSettled([pro.instantBooking.publishSchedule(race),pro.instantBooking.publishSchedule(race)]);
+  expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
+  const raceSlots=(await owner.instantBooking.catalog({handymanId:2,date:third})).slots;
+  expect(raceSlots).toHaveLength(1);await pro.instantBooking.withdrawMany({ids:raceSlots.map(s=>s.id)});
  });
  it("settles an agreed partial refund exactly once and rejects competing completion",async()=>{
   const db=await getDb(),jobId=await createJob({...jobData,status:"in_progress",selectedHandymanId:2});
