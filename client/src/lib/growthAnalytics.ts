@@ -6,7 +6,7 @@ export type GrowthEvent = "job_request_start" | "job_request_submitted" | "sign_
   "login_success" | "login_error" | "job_form_start" | "job_form_step" |
   "job_form_error" | "job_submit_attempt" | "quote_sent" | "quote_received_view" |
   "quote_accepted" | "payment_started" | "payment_submitted" | "payment_confirmed_view" |
-  "job_completed" | "booking_reserved";
+  "job_completed" | "booking_reserved" | "repeat_request_submitted" | "private_request_submitted" | "maintenance_request_submitted";
 export type FunnelReason = "name" | "email" | "phone" | "password" | "password_mismatch" |
   "skills" | "agreements" | "required_field" | "title" | "description" | "category" |
   "location" | "budget" | "dates" | "idea" | "ai_failed" | "upload_or_submit_failed" |

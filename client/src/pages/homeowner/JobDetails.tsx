@@ -1,3 +1,4 @@
+import HomeProfessionalCard from "@/components/HomeProfessionalCard";
 import { MARKETPLACE_BOOKING_COPY } from "@shared/marketplaceBookingCopy";
 import { trackGrowth, trackObservedMilestone } from "@/lib/growthAnalytics";
 import { parseJobRouteId } from "@shared/jobRouteId";
@@ -534,6 +535,12 @@ export default function JobDetails() {
     { enabled: !!jobId },
   );
 
+  const homeTools = trpc.myHome.overview.useQuery(undefined, {
+    enabled: !!job && job.status === "completed" && job.homeownerId === user?.id && user?.userType === "homeowner",
+    retry: false,
+  });
+  const repeatProfessional = homeTools.data?.professionals.find(p => p.id === job?.selectedHandymanId);
+
   const matching = trpc.jobs.matchingStatus.useQuery({jobId},{enabled:!!jobId&&job?.homeownerId===user?.id&&job?.status==="open",refetchInterval:60000,retry:false});
 
   const { data: bids, isLoading: bidsLoading } = trpc.bids.getForJob.useQuery(
@@ -602,6 +609,8 @@ export default function JobDetails() {
       toast.success("Job marked complete. Check the payment status for details.");
       setShowCompleteConfirm(false);
       await utils.jobs.getById.invalidate({ jobId });
+      await utils.jobs.getByHomeowner.invalidate();
+      await utils.myHome.overview.invalidate();
       await utils.payments.getByJob.invalidate({ jobId });
     },
     onError: (err) => toast.error(err.message),
@@ -1361,6 +1370,15 @@ export default function JobDetails() {
               </div>
             )}
           </div>
+        )}
+
+        {isCompleted && isOwner && homeTools.data?.enabled && (
+          <section className="mb-6 space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+            <h3 className="font-semibold">Your next home project</h3>
+            <p className="text-sm text-muted-foreground">This completed job is in your My Home history. Need more work done? Request help from your handyman again without starting over.</p>
+            {repeatProfessional && <HomeProfessionalCard professional={repeatProfessional} showSave />}
+            <Button asChild variant="outline" size="sm"><Link href="/my-home">View My Home</Link></Button>
+          </section>
         )}
 
         {job.status === "completed" && isOwner && job.selectedHandymanId && (

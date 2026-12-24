@@ -14,6 +14,7 @@ import {
   ChevronDown,
   DollarSign,
   Hammer,
+  House,
   LayoutDashboard,
   LifeBuoy,
   Loader2,
@@ -43,6 +44,8 @@ const HOMEOWNER_NAV: NavItem[] = [
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/support", label: "Support", icon: LifeBuoy },
 ];
+
+const MY_HOME_NAV: NavItem = { href: "/my-home", label: "My Home", icon: House };
 
 const HANDYMAN_NAV: NavItem[] = [
   { href: "/handyman/dashboard", label: "Dashboard", mobileLabel: "Home", icon: LayoutDashboard },
@@ -92,10 +95,17 @@ export function AppLayout({ children, title }: AppLayoutProps) {
   const [location] = useLocation();
   const [isTextInputFocused, setIsTextInputFocused] = useState(false);
 
-  const navItems = user?.userType === "handyman" ? HANDYMAN_NAV : HOMEOWNER_NAV;
+  const homeStatus = trpc.myHome.status.useQuery(undefined, {
+    enabled: user?.userType === "homeowner" && user.role !== "admin",
+    retry: false, staleTime: 60_000,
+  });
+  const showMyHome = user?.userType === "homeowner" && user.role !== "admin" && homeStatus.data?.enabled;
+  const navItems = user?.userType === "handyman" ? HANDYMAN_NAV : showMyHome
+    ? [...HOMEOWNER_NAV.slice(0, 2), MY_HOME_NAV, ...HOMEOWNER_NAV.slice(2)]
+    : HOMEOWNER_NAV;
   const visibleNavItems = !user ? [] : user.role === "admin" ? navItems.filter((item) => item.href !== "/support") : navItems;
   const bottomNavItems =
-    user?.userType === "handyman" ? HANDYMAN_BOTTOM_NAV : HOMEOWNER_BOTTOM_NAV;
+    user?.userType === "handyman" ? HANDYMAN_BOTTOM_NAV : showMyHome ? [{...HOMEOWNER_BOTTOM_NAV[0],mobileLabel:"Jobs"}, HOMEOWNER_BOTTOM_NAV[1], MY_HOME_NAV, HOMEOWNER_BOTTOM_NAV[2]] : HOMEOWNER_BOTTOM_NAV;
 
   const { data: handymanProfile } = trpc.handymanProfiles.get.useQuery(undefined, {
     enabled: user?.userType === "handyman",
@@ -163,7 +173,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
                 <Link key={item.href} href={item.href} aria-current={isActive?"page":undefined}>
                   <div
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer",
+                      "flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer lg:px-3",
                       isActive
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -319,7 +329,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
         <div
           className={cn(
             "mx-auto grid h-16 max-w-lg items-stretch",
-            bottomNavItems.length === 3 ? "grid-cols-3" : "grid-cols-5"
+            bottomNavItems.length === 3 ? "grid-cols-3" : bottomNavItems.length === 4 ? "grid-cols-4" : "grid-cols-5"
           )}
         >
           {bottomNavItems.map((item) => {
