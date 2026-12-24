@@ -255,6 +255,22 @@ describe.skipIf(!run)("V2 real MySQL integration (isolated CI)",()=>{
   await checkHomeMaintenance(new Date("2026-02-01T12:00:00Z"));await checkHomeMaintenance(new Date("2026-02-01T12:00:00Z"));
   const db=await getDb();expect(await db.select().from(notifications).where(and(eq(notifications.userId,1),eq(notifications.title,"Home maintenance reminder")))).toHaveLength(1);
  });
+ it("shows past professionals only to their homeowner, without requiring a saved favourite",async()=>{
+  const db=await getDb();
+  const [inserted]=await db.insert(jobs).values({...jobData,homeownerId:3,location:"Regina",status:"completed",selectedHandymanId:4});
+  const overview=await caller(3).myHome.overview();
+  const pro=overview.professionals.find(p=>p.id===4);
+  expect(pro).toMatchObject({id:4,saved:false,lastProject:{id:Number(inserted.insertId)},canRequest:true});
+  expect(pro).not.toHaveProperty("emailVerified");
+  expect(pro).not.toHaveProperty("bio");
+  expect((await caller(3).myHome.isSaved({handymanId:4})).saved).toBe(false);
+  expect((await caller(1).myHome.overview()).professionals.some(p=>p.lastProject?.id===Number(inserted.insertId))).toBe(false);
+  await expect(caller(2,"handyman").myHome.overview()).rejects.toThrow();
+  vi.stubEnv("SASKHANDY_V2_MATCHING","0");
+  try{
+   expect((await caller(3).myHome.overview()).professionals.find(p=>p.id===4)?.canRequest).toBe(false);
+  }finally{vi.stubEnv("SASKHANDY_V2_MATCHING","1");}
+ });
  it("keeps quote templates and customer information private",async()=>{
   const db=await getDb();const [q]=await db.insert(quotes).values({handymanId:2,sourceType:"handyman_customer",homeownerName:"CI customer",homeownerEmail:"customer@example.invalid",title:"Repair",scope:"Repair a cabinet",subtotal:"100.00",totalAmount:"100.00",platformFeeRate:"0.00",platformFeeAmount:"0.00",status:"paid",publicToken:"x".repeat(64)});
   const quoteId=Number(q.insertId);

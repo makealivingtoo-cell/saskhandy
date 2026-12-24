@@ -41,14 +41,14 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
+import { positiveId, homeRequestDraftKey } from "@shared/homeRetention";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const MAX_PHOTOS = 8;
 const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const DRAFT_STORAGE_KEY = "saskhandy-post-job-draft-v2:";
 
 type SelectedPhoto = {
   file: File;
@@ -124,8 +124,9 @@ function getJobStrength({
 
 export default function PostJob() {
   const { user } = useAuth();
+  const search = useSearch();
   // A different authenticated account must never inherit another account's form state.
-  return <PostJobForm key={user?.id ?? "guest"} />;
+  return <PostJobForm key={`${user?.id ?? "guest"}:${search}`} />;
 }
 
 function PostJobForm() {
@@ -136,9 +137,22 @@ function PostJobForm() {
   const [draftHydrated, setDraftHydrated] = useState(false);
   const draftOwner = isAuthenticated && user?.userType === "homeowner" && user.role !== "admin" ? user.id : undefined;
   const hydratedOwner = useRef<number | undefined>(undefined);
-  const draftKey = draftOwner === undefined ? undefined : DRAFT_STORAGE_KEY + draftOwner;
+  const [requestTarget] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const professional = positiveId(params.get("professional"));
+    return { professional, task: professional ? null : positiveId(params.get("maintenance")) };
+  });
+  const requestedHandymanId = requestTarget.professional;
+  const targeted = !!(requestedHandymanId || requestTarget.task);
+  const homeTools = trpc.myHome.overview.useQuery(undefined, {
+    enabled: !!draftOwner && targeted, retry: false,
+  });
+  const professional = homeTools.data?.professionals.find(p => p.id === requestedHandymanId);
+  const task = homeTools.data?.maintenance.find(t => t.id === requestTarget.task && !t.completed);
+  const taskCity = homeTools.data?.properties.find(p => p.id === task?.propertyId)?.city;
+  const draftKey = draftOwner === undefined ? undefined : homeRequestDraftKey(draftOwner, requestedHandymanId, requestTarget.task);
 
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>(targeted ? 2 : 1);
   const trackedSteps = useRef(new Set<Step>());
   const analyticsEligible = user?.userType === "homeowner" && user.role !== "admin";
   useEffect(() => {
@@ -152,7 +166,6 @@ function PostJobForm() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
-  const [requestedHandymanId,setRequestedHandymanId]=useState<number|null>(()=>{const v=new URLSearchParams(window.location.search).get("professional");return v&&/^\d+$/.test(v)?Number(v):null;});
   const [location, setLocation] = useState("");
   const guide=trpc.jobs.priceGuidance.useQuery({category:category as (typeof JOB_CATEGORIES)[number],location},{enabled:!!user&&!!category&&/saskatoon/i.test(location),retry:false});
   const [budgetMin, setBudgetMin] = useState("");
@@ -175,13 +188,14 @@ function PostJobForm() {
   }, [loading, isAuthenticated, user, navigate]);
 
   useEffect(() => {
-    if (loading || draftOwner === undefined || !draftKey) return;
+    if (loading || draftOwner === undefined || !draftKey || hydratedOwner.current === draftOwner) return;
+    if (requestTarget.task && homeTools.isPending) return;
     hydratedOwner.current = draftOwner;
     try {
-      const started = readRequestStart(draftOwner);
+      const started = targeted ? null : readRequestStart(draftOwner);
       if (started !== null) { setRoughIdea(started); setDraftHydrated(true); return; }
       const idea = new URLSearchParams(window.location.search).get("idea");
-      if (idea) {
+      if (idea && !targeted) {
         setRoughIdea(`I need help with ${idea.toLowerCase()} at my home.`);
         setDraftHydrated(true);
         return;
@@ -189,6 +203,7 @@ function PostJobForm() {
 
       const saved = window.localStorage.getItem(draftKey);
       if (!saved) {
+        if (task) { setTitle(task.title); setLocation(taskCity ?? ""); }
         setDraftHydrated(true);
         return;
       }
@@ -207,7 +222,7 @@ function PostJobForm() {
         preferredEndDate: string;
       }>;
 
-      if (typeof draft.savedAt !== "number" || Date.now() < draft.savedAt || Date.now() - draft.savedAt >= REQUEST_DRAFT_TTL) { window.localStorage.removeItem(draftKey); return; }
+      if (typeof draft.savedAt !== "number" || Date.now() < draft.savedAt || Date.now() - draft.savedAt >= REQUEST_DRAFT_TTL) { window.localStorage.removeItem(draftKey); if (task) { setTitle(task.title); setLocation(taskCity ?? ""); } return; }
       setRoughIdea(draft.roughIdea ?? "");
       setTitle(draft.title ?? "");
       setDescription(draft.description ?? "");
@@ -223,7 +238,7 @@ function PostJobForm() {
     } finally {
       setDraftHydrated(true);
     }
-  }, [loading, draftOwner, draftKey]);
+  }, [loading, draftOwner, draftKey, targeted, requestTarget.task, homeTools.isPending, task, taskCity]);
 
   useEffect(() => {
     if (!draftHydrated || !draftKey || hydratedOwner.current !== draftOwner) return;
@@ -241,7 +256,7 @@ function PostJobForm() {
       preferredEndDate;
 
     if (!hasDraft) {
-      try { window.localStorage.removeItem(draftKey); clearRequestStart(draftOwner); } catch {}
+      try { window.localStorage.removeItem(draftKey); if (!targeted) clearRequestStart(draftOwner); } catch {}
       return;
     }
 
@@ -260,8 +275,9 @@ function PostJobForm() {
         preferredStartDate,
         preferredEndDate,
       })
-    ); clearRequestStart(draftOwner); } catch { /* Storage may be disabled; keep the current form usable. */ }
+    ); if (!targeted) clearRequestStart(draftOwner); } catch { /* Storage may be disabled; keep the current form usable. */ }
   }, [
+    targeted,
     draftHydrated,
     draftOwner,
     draftKey,
@@ -305,10 +321,12 @@ function PostJobForm() {
       if (user?.userType === "homeowner" && user.role !== "admin") {
         trackJobLead();
         trackGrowth("job_request_submitted","homeowner");
+        if (requestedHandymanId) trackGrowth(professional?.lastProject ? "repeat_request_submitted" : "private_request_submitted", "homeowner");
+        if (task) trackGrowth("maintenance_request_submitted", "homeowner");
       }
       try { if (draftKey) window.localStorage.removeItem(draftKey); } catch {}
-      clearRequestStart(draftOwner);
-      toast.success("Your request is live! Review quotes from your dashboard, then choose your handyman and continue to payment when ready.");
+      if (!targeted) clearRequestStart(draftOwner);
+      toast.success(requestedHandymanId ? "Private request sent! Review the quote in your dashboard when your professional responds." : "Your request is live! Review quotes from your dashboard, then choose your handyman and continue to payment when ready.");
       navigate("/dashboard");
     },
   });
@@ -512,6 +530,7 @@ function PostJobForm() {
 
   const handleSubmit = async () => {
     if (analyticsEligible) trackGrowth("job_submit_attempt", "homeowner");
+    if (requestTarget.task && !task) { toast.error("This maintenance task is no longer available. Start a separate request."); return; }
     if (!validateDetails()) {
       setStep(2);
       return;
@@ -546,7 +565,7 @@ function PostJobForm() {
     }
   };
 
-  if (loading) {
+  if (loading || (draftOwner && requestTarget.task && homeTools.isPending)) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center py-20">
@@ -572,8 +591,9 @@ function PostJobForm() {
         </div>
 
         <div className="mb-6">
-          <h1 className="text-2xl font-serif text-foreground">Request help</h1>
-          {requestedHandymanId&&<div className="mt-2 rounded-xl border p-3 text-sm">Private request: only your selected professional will receive this opportunity. <Button type="button" variant="outline" size="sm" onClick={()=>setRequestedHandymanId(null)}>Request public quotes instead</Button></div>}
+          <h1 className="text-2xl font-serif text-foreground">{requestedHandymanId ? "Request your handyman" : requestTarget.task ? "Request maintenance help" : "Request help"}</h1>
+          {requestedHandymanId && <div className="mt-2 space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm"><p className="font-medium">{professional?.name ? `Private request to ${professional.name}` : "Private request to your selected professional"}</p><p>Only this professional receives your request. A new quote and your approval are needed before payment.</p><Button asChild variant="outline" size="sm"><Link href="/post-job">Start a separate public request</Link></Button></div>}
+          {requestTarget.task && <div className="mt-2 rounded-xl border p-3 text-sm">{task ? `Maintenance task: ${task.title}. Your reminder stays open until you mark it complete.` : "This maintenance task isn't available. You can start a separate request from My Home."}</div>}
           <p className="mt-1 text-sm text-muted-foreground">
             Tell us what you need. You can review everything before it goes live.
           </p>
@@ -1060,7 +1080,7 @@ function PostJobForm() {
                 <div>
                   <p className="text-sm font-semibold text-emerald-950">Free to post. Pay only when you choose to book.</p>
                   <p className="mt-1 text-xs leading-relaxed text-emerald-800">
-                    Once quotes arrive, choose your preferred handyman and continue to secure payment. {MARKETPLACE_BOOKING_COPY.paymentHold}
+                    {requestedHandymanId ? "If your selected professional sends a quote, review it and continue to secure payment when ready." : "Once quotes arrive, choose your preferred handyman and continue to secure payment."} {MARKETPLACE_BOOKING_COPY.paymentHold}
                   </p>
                 </div>
               </div>
@@ -1077,7 +1097,7 @@ function PostJobForm() {
                     {uploadingPhotos ? "Uploading..." : "Posting..."}
                   </>
                 ) : (
-                  "Publish request"
+                  requestedHandymanId ? "Send private request" : "Publish request"
                 )}
               </Button>
             </div>

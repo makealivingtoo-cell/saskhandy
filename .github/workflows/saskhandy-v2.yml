@@ -1,7 +1,7 @@
 name: SaskHandy 2.0 release checks
 on:
   push:
-    branches: [saskhandy-2.0, seo-growth-phase-1, feat/communications-sms, feat/admin-sms-workspace, production-growth-release, fix/admin-sms-compose, clarity-inline-preferences, feature/handyman-account-management, fix/registration-inline-validation, fix/homeowner-booking-clarity, fix/duplicate-registration]
+    branches: [saskhandy-2.0, seo-growth-phase-1, feat/communications-sms, feat/admin-sms-workspace, production-growth-release, fix/admin-sms-compose, clarity-inline-preferences, feature/handyman-account-management, fix/registration-inline-validation, fix/homeowner-booking-clarity, fix/duplicate-registration, feature/homeowner-retention]
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,6 +81,9 @@ jobs:
       - name: Production build
         if: ${{ !cancelled() }}
         run: pnpm build
+      - name: Home retention browser smoke (mock API)
+        if: ${{ success() }}
+        run: node scripts/testing/home-retention-browser.mjs
       - name: Desktop and mobile browser smoke checks
         if: ${{ success() }}
         env:

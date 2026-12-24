@@ -1,4 +1,5 @@
 import { MARKETPLACE_BOOKING_COPY, marketplaceDashboardAction } from "@shared/marketplaceBookingCopy";
+import HomeProfessionalCard from "@/components/HomeProfessionalCard";
 import AppointmentSchedule from "@/components/AppointmentSchedule";
 import { formatJobBudget } from "@shared/jobBudget";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -186,7 +187,23 @@ export default function HomeownerDashboard() {
           )}
         </div>
 
-        {homeTools.data?.enabled&&<Button asChild variant="outline"><Link href="/my-home">My Home</Link></Button>}
+        {homeTools.data?.enabled && (
+          <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold">My Home</h2>
+                <p className="text-sm text-muted-foreground">Your handymen, maintenance reminders and project history in one place.</p>
+              </div>
+              <Button asChild size="sm" variant="outline"><Link href="/my-home">Manage my home <ArrowRight className="ml-1 h-4 w-4"/></Link></Button>
+            </div>
+            {homeTools.data.professionals.length > 0 && (
+              <div className="grid gap-3 md:grid-cols-2">
+                {homeTools.data.professionals.slice(0, 2).map(p => <HomeProfessionalCard key={p.id} professional={p}/>)}
+              </div>
+            )}
+            {homeTools.data.maintenance.some(t => !t.completed) && <Link href="/my-home" className="block text-sm font-medium text-primary hover:underline">{homeTools.data.maintenance.filter(t => !t.completed).length} open maintenance task(s) · View reminders</Link>}
+          </section>
+        )}
         <Button asChild variant="outline" className="max-w-full"><Link href="/book">Book a fixed-price service</Link></Button>
         {!hasJobs ? (
           <>
