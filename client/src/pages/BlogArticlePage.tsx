@@ -27,6 +27,80 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "tv-mounting-holiday-safety-checklist-saskatoon": {
+    "title": "New TV or Furniture? A Safe Holiday Setup Guide for Saskatoon",
+    "pageTitle": "New TV or Furniture? A Safe Holiday Setup Guide for Saskatoon | SaskHandy",
+    "metaDescription": "Setting up a new TV or furniture in Saskatoon? Check wall mounts, anti-tip anchors, cable safety and what to include in an installation quote.",
+    "badge": "Homeowner guide",
+    "intro": "If you have a new television, dresser or bookcase this Christmas, secure it before putting it into everyday use. Choose a TV bracket rated for your model and compatible with the wall, anchor furniture according to the manufacturer’s instructions, and keep electrical cords and exits clear. In Saskatoon, where holiday gatherings often mean rearranging living rooms and bringing out extra seating, it is worth checking the entire room before children or guests use it.",
+    "readTime": "4 min read",
+    "datePublished": "2026-12-25",
+    "sections": [
+      {
+        "heading": "Is a wall mount or a TV stand safer?",
+        "paragraphs": [
+          "Health Canada recommends securing a flat-screen television to the wall where feasible. A TV on a stand also needs protection against tipping: choose a stable stand designed for the screen’s dimensions and weight, and use the manufacturer’s recommended restraints to secure both the television and the furniture as appropriate. Don’t place a television on an ordinary dresser just because it fits.",
+          "Before buying a bracket, find the TV model number and check its weight and the mounting-hole pattern (often called VESA). A fixed bracket suits a room where the seating faces the screen; an articulating bracket lets you adjust the viewing angle but needs suitable structural support. Check both the TV and bracket instructions, including wall requirements. If you are unsure whether your wall has wood framing, metal studs, masonry or hidden utilities, ask a qualified installer to assess it before drilling."
+        ]
+      },
+      {
+        "heading": "Keep furniture from becoming a climbing hazard",
+        "paragraphs": [
+          "Even a dresser that feels solid can become unstable when several drawers are pulled out or a child climbs it. Use the correct anti-tip hardware for the piece and wall, and finish the anchoring step before putting the furniture into service. Store heavier belongings near the bottom and avoid placing toys or other tempting objects up high.",
+          "For second-hand or new furniture, look up the model in the federal recalls and safety alerts database. If the instructions or hardware are missing, contact the manufacturer for guidance rather than improvising with leftover screws. Keep children away from unfinished installations and supervise them even after the furniture has been secured."
+        ]
+      },
+      {
+        "heading": "Plan safe cable routes and clear space around heaters",
+        "paragraphs": [
+          "In its December 7, 2026 holiday safety notice, the Saskatoon Fire Department reminded residents to prevent cord-related hazards, avoid overloaded outlets and maintain a one-metre clearance between heaters and combustible items. When choosing a spot for your new screen or media cabinet, leave doorways and walking paths unobstructed and follow the equipment’s ventilation and heat-clearance instructions.",
+          "An appropriate surface-mounted cable cover may be a practical way to tidy cables without opening the wall. Do not hide ordinary power cords inside walls or under rugs. If the new layout requires an outlet to be added or moved, use a licensed Saskatchewan electrical contractor and ask about the required permit. The provincial Technical Safety Authority of Saskatchewan (TSASK) provides guidance on electrical permits."
+        ]
+      },
+      {
+        "heading": "What should a Saskatoon installation quote include?",
+        "paragraphs": [
+          "Before requesting a quote, take a photo of the planned wall and gather the TV model, screen size, bracket model and furniture assembly instructions. Tell the installer if the wall is above a fireplace, the screen needs to be carried upstairs, or a second person may be needed for safe lifting. If you rent, confirm permission before permanent alterations.",
+          "Ask whether the price includes the bracket or anchors, installation, levelling, cable tidying and removal of old mounting hardware. Check whether the provider has experience with your wall type and whether any electrical work requires a separate licensed contractor. Compare the written scope and clarify what will happen if the wall is not suitable."
+        ]
+      },
+      {
+        "heading": "Get help with the setup, not just the assembly",
+        "paragraphs": [
+          "If you need help with TV mounting, furniture assembly or furniture anchoring in Saskatoon, post the specific job on SaskHandy. It is a local marketplace where you can compare available quotes, review independent professional profiles and pay through the platform. Confirm availability and suitability before arranging the visit. The related service pages and quote checklist below can help you prepare."
+        ]
+      },
+      {
+        "heading": "Sources (checked December 25, 2026)",
+        "paragraphs": [
+          "City of Saskatoon, Holiday Fire Safety (December 7, 2026): https://www.saskatoon.ca/news-releases/holiday-fire-safety-1",
+          "Health Canada, Furniture, appliance and television tip-overs (January 24, 2025): https://www.canada.ca/en/health-canada/services/household-products/furniture-appliance-television-tip-overs.html",
+          "Government of Canada, Recalls and safety alerts database: https://recalls-rappels.canada.ca/en",
+          "Technical Safety Authority of Saskatchewan, Home/Farm Owner Electrical Wiring Permit: https://www.tsask.ca/permit-inspection/home-farm-owner-electrical-wiring-permit/",
+          "Home Depot Canada, TV wall mount selection and planning: https://www.homedepot.ca/en/home/ideas-how-to/decor/how-to-mount-tv-on-the-wall-and-hide-cables.html",
+          "Health Canada, Electrical product safety: https://www.canada.ca/en/health-canada/services/home-safety/electrical-products.html"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/tv-mounting-saskatoon",
+        "label": "TV mounting in Saskatoon"
+      },
+      {
+        "href": "/furniture-assembly-saskatoon",
+        "label": "Furniture assembly in Saskatoon"
+      },
+      {
+        "href": "/blog/furniture-assembly-quote-checklist-saskatoon",
+        "label": "Furniture assembly quote checklist"
+      },
+      {
+        "href": "/blog/what-homeowners-should-ask-before-accepting-a-bid",
+        "label": "Questions to ask before accepting a quote"
+      }
+    ]
+  },
   "saskatoon-after-snowstorm-home-clearing-checklist": {
     "title": "After a Saskatoon Snowstorm: What to Clear Beyond Your Driveway",
     "pageTitle": "After a Saskatoon Snowstorm: What to Clear Beyond Your Driveway | SaskHandy",
