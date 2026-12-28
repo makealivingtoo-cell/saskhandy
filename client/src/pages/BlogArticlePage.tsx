@@ -27,6 +27,81 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "bathtub-shower-recaulking-quote-guide-saskatoon": {
+    "title": "Bathtub and Shower Recaulking in Saskatoon: Cost and Repair Guide",
+    "pageTitle": "Bathtub and Shower Recaulking in Saskatoon: Cost and Repair Guide | SaskHandy",
+    "metaDescription": "Know when to replace bathroom caulk, what affects the cost of a Saskatoon recaulking job, when to call a plumber and how to compare quotes.",
+    "badge": "Homeowner guide",
+    "intro": "Bathtub or shower caulking should be replaced when it splits, pulls away from the surface or leaves open seams where water can enter. For a Saskatoon home with sound tile and no underlying leak, a recaulking job generally involves stripping the failed sealant, preparing the joint and applying a compatible bathroom sealant. The cost depends on the condition and length of the seams, removal time, materials and the provider’s minimum visit charge. If water is escaping from a pipe, drain or damaged shower base, fresh caulk alone will not solve it.",
+    "readTime": "4 min read",
+    "datePublished": "2026-12-28",
+    "sections": [
+      {
+        "heading": "Do you need new caulk or a different repair?",
+        "paragraphs": [
+          "Start with a visual check of the dry bathroom. Look for a bead lifting from the tub edge, a split where the shower wall meets the base, or spots of persistent discolouration in the sealant. A flexible sealant is used at joints that need to accommodate movement; the rigid grout between tiles serves a different purpose. Tell the repair provider if either is damaged, rather than assuming all the gaps should be filled with silicone.",
+          "Swollen trim, a soft wall, loose tile, a damp ceiling below the bathroom or a musty smell that returns after cleaning can indicate a more serious moisture problem. Avoid using the affected fixture if you suspect a leak. Have a qualified professional find and repair the source before closing up damaged surfaces. If mould returns repeatedly or covers a large area, seek a qualified moisture or mould remediation professional, as recommended by Health Canada."
+        ]
+      },
+      {
+        "heading": "What affects the cost of recaulking in Saskatoon?",
+        "paragraphs": [
+          "A straightforward tub-to-wall joint is a different job from a tiled shower with several vertical corners, an enclosure track and a deteriorated base seal. The number of seams, whether the old silicone is difficult to remove, access to corners, and time required to clean and dry the surfaces all affect the work. A provider may quote a fixed job price or charge for time and materials; ask whether travel, disposal, supplies and applicable taxes are included.",
+          "Publicly advertised prices vary by scope, and we could not establish a dependable Saskatoon average specifically for full bathtub or shower recaulking. Request itemized local quotes in Canadian dollars for the same seams instead of budgeting from a generic hourly rate. Keep any investigation or repair of suspected water damage separate from the basic resealing estimate."
+        ]
+      },
+      {
+        "heading": "What a proper resealing job includes",
+        "paragraphs": [
+          "Ask for complete removal of the failed bead, cleaning and drying of the exposed joint, an inspection of the accessible surfaces, and application of a bathroom sealant compatible with those materials. Applying a new bead over loose or contaminated caulk is unlikely to produce a reliable seal. The installer should follow the tub or shower manufacturer’s instructions, including which seams to seal. Some enclosure designs intentionally leave drainage paths open.",
+          "Before scheduling, ask how long the affected shower or tub must stay unused. Water-exposure times vary by sealant and fixture. For example, DAP’s Canadian technical sheet for its 100% Silicone Rubber Kitchen, Bath & Plumbing product specifies 12 hours before water exposure and 24 hours for full cure. Other products have different requirements. Follow the instructions for the actual materials used and the enclosure manual rather than a universal waiting time."
+        ]
+      },
+      {
+        "heading": "When is a licensed plumber needed?",
+        "paragraphs": [
+          "Routine replacement of an accessible surface bead is not the same as altering plumbing. If a supply line, drain, valve or concealed connection may be leaking, arrange an assessment by a licensed plumbing contractor registered with the City of Saskatoon. The City’s homeowner plumbing guide explains which work requires a permit and which basic repairs or like-for-like replacements are exempt. Ask the contractor to confirm the applicable requirements if the repair extends beyond caulking."
+        ]
+      },
+      {
+        "heading": "How to prepare a clear quote request",
+        "paragraphs": [
+          "Include your Saskatoon neighbourhood, a wide photo of the tub or shower, close-ups of each damaged seam, the approximate length of the bead, and whether you have noticed moisture outside the enclosure. Provide the model of the enclosure if known. Ask whether the quote covers old sealant removal, preparation, materials, cleanup and instructions for returning the bathroom to use.",
+          "During Saskatoon’s heating season, a steamy bathroom still needs a way to release moisture even when it is too cold to leave windows open. Health Canada advises using a bathroom exhaust fan during bathing and for at least half an hour afterwards, ensuring it vents outdoors. Wipe down wet surfaces and deal promptly with any failed grout, sealant or leaks.",
+          "For routine recaulking, you can post a job on SaskHandy, compare available written quotes and local professional profiles, and pay through the platform once you have selected a suitable independent provider. Confirm the provider’s availability and scope beforehand."
+        ]
+      },
+      {
+        "heading": "Sources (checked December 28, 2026)",
+        "paragraphs": [
+          "Health Canada, Guide to addressing moisture and mould indoors (January 2023): https://www.canada.ca/en/health-canada/services/publications/healthy-living/addressing-moisture-mould-your-home.html",
+          "City of Saskatoon, Homeowner Plumbing Permit: https://www.saskatoon.ca/services-residents/homebuilding-renovations-improvements/project-guides/homeowner-plumbing-permit",
+          "City of Saskatoon, Plumbing permit requirements: https://www.saskatoon.ca/business-development/building-development-construction/plumbing",
+          "DAP Canada, 100% Silicone Rubber Kitchen, Bath & Plumbing technical data sheet (July 2021): https://dap.ca/media/8931/072021_cda-100-silicone_kb_en_tds_final.pdf",
+          "MAAX Bathware Canada, Shower door installation FAQ: https://maax.ca/services/faqs",
+          "Home Depot Canada, Bathroom recaulking scope and cost factors: https://www.homedepot.ca/en/home/home-services/handiwork/caulking-services.html"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/caulking-repair-bathtub-shower-saskatoon",
+        "label": "Request bathtub and shower caulking help in Saskatoon"
+      },
+      {
+        "href": "/ceiling-drywall-water-damage-repair-saskatoon",
+        "label": "Ceiling water damage repair after the leak is fixed"
+      },
+      {
+        "href": "/blog/winter-window-condensation-saskatoon",
+        "label": "Managing moisture and condensation in winter"
+      },
+      {
+        "href": "/blog/what-homeowners-should-ask-before-accepting-a-bid",
+        "label": "What to check before accepting a repair quote"
+      }
+    ]
+  },
   "tv-mounting-holiday-safety-checklist-saskatoon": {
     "title": "New TV or Furniture? A Safe Holiday Setup Guide for Saskatoon",
     "pageTitle": "New TV or Furniture? A Safe Holiday Setup Guide for Saskatoon | SaskHandy",
