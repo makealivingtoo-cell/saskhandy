@@ -27,6 +27,81 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "drafty-exterior-door-winter-repair-saskatoon": {
+    "title": "Drafty Exterior Door in Saskatoon? What to Check Before Replacing It",
+    "pageTitle": "Drafty Exterior Door in Saskatoon? What to Check Before Replacing It | SaskHandy",
+    "metaDescription": "Find out why cold air enters around your exterior door, when new weatherstripping or a door sweep helps, and when to hire a repair professional.",
+    "badge": "Homeowner guide",
+    "intro": "If cold air is coming in around an exterior door in your Saskatoon home, check the weatherstripping along the frame, the sweep at the bottom and the way the door closes before considering replacement. A worn seal on a door that still fits well may only need new weatherstripping. A door that rubs, sags or fails to latch needs its alignment or hardware assessed first. Water damage, a warped door or a seriously damaged frame can require a larger repair. Fixing the right part can make a chilly entrance more comfortable without replacing the entire door.",
+    "readTime": "4 min read",
+    "datePublished": "2026-12-30",
+    "sections": [
+      {
+        "heading": "Find the source of the cold air",
+        "paragraphs": [
+          "On a cold or windy day, stand inside with the door fully closed. Move the back of your hand near the top, sides and bottom of the opening, and around the junction between the frame and interior trim. Look for daylight through unintended gaps and check the seals for missing pieces, cracks or flattened sections. You do not need a candle or other flame to look for a draft.",
+          "Try closing the door gently on a strip of paper at an accessible part of the seal, keeping your fingers clear. Compare the resistance as you pull it out at several points. Where the paper slides out much more easily, the seal may not be making consistent contact. This simple check is not an airtightness measurement. A cold door surface, especially one with glass, can also create discomfort without air leaking through a gap."
+        ]
+      },
+      {
+        "heading": "Match the repair to the location of the draft",
+        "paragraphs": [
+          "Along the top or sides: check whether the compressible strip is damaged or simply failing to meet the door. A replacement should match the door design and fit without making the latch hard to engage.",
+          "At the floor: inspect the flexible sweep attached to the bottom of the door and the fixed threshold it closes against. The sweep may be worn, or the threshold may need adjustment according to the manufacturer’s directions. Choose a durable compatible replacement rather than piling on extra foam.",
+          "Near the trim: if the door seals well but air is coming from behind the frame or casing, the installation around the opening may need attention instead. A qualified repairer can assess the gaps, insulation and moisture protection. Do not indiscriminately fill exterior drainage openings with sealant."
+        ]
+      },
+      {
+        "heading": "Does the door stick, sag or need to be pushed shut?",
+        "paragraphs": [
+          "Open and shut it normally and observe where it catches. In Saskatchewan’s heating season, cold, moisture and changes in fit can make existing alignment issues more noticeable. Uneven gaps, a loose hinge or a latch that no longer lines up are reasons to assess the door and frame before fitting thicker weatherstripping. A poorly fitted seal can make the problem worse.",
+          "If the frame is soft, split or visibly moving, or several doors suddenly stop fitting, arrange an assessment by an appropriately qualified professional rather than trimming the door to mask the symptom. Seek prompt repair if an exterior door no longer locks securely or an exit is difficult to open."
+        ]
+      },
+      {
+        "heading": "Keep exits and ventilation functional",
+        "paragraphs": [
+          "SaskEnergy’s October 8, 2026 energy-saving guidance recommends replacing worn door and window seals to reduce unwanted heat loss. But an effective repair must not prevent the door from opening freely. The Saskatoon Fire Department advises keeping exit doors accessible and checking that they operate properly during winter.",
+          "If the door leads into an attached garage, use suitable replacement seals and have a qualified door professional address any fault with its closing or latching equipment. Do not alter a fire-rated assembly or disable its self-closing mechanism. Leave intended ventilation and combustion-air openings unobstructed, and ask a licensed heating contractor about ventilation concerns rather than sealing them shut."
+        ]
+      },
+      {
+        "heading": "What to include in a Saskatoon door repair request",
+        "paragraphs": [
+          "Provide a photo of the whole door, close-ups of the worn seals and threshold, the type of door, where you feel cold air and whether it sticks or locks normally. For example: “Cold air comes in at the bottom of my back door and the sweep is torn. The door closes and locks without extra force. Please check the threshold and quote a compatible replacement.”",
+          "Ask for a clear scope covering diagnosis, adjustment if needed, old seal removal, materials and a check of normal closing and locking after the work. For routine door adjustments or weatherstripping, SaskHandy lets you post a job, compare available quotes and independent local professional profiles, and pay through the platform. Confirm the provider’s experience and availability before booking."
+        ]
+      },
+      {
+        "heading": "Sources (checked December 30, 2026)",
+        "paragraphs": [
+          "Government of Canada, Keeping the Heat In, sections 2.1 and 8.2 (page dated November 5, 2026): https://www.canada.ca/en/environment-climate-change/services/energy-efficiency/home-energy-efficiency/keeping-heat.html",
+          "SaskEnergy, Five tips for keeping the heat in and your costs down (October 8, 2026): https://www.saskenergy.com/about-us/stories/five-tips-keeping-heat-and-your-costs-down",
+          "Saskatchewan Home Warranty, Care and Maintenance Guide, chapter 6 (2019 edition): https://saskhw.com/wp-content/uploads/2023/05/SKNHWP-Care-and-Maintenance-Guide_V2019.07pdf.pdf",
+          "City of Saskatoon, Fire and carbon monoxide safety during the winter season (December 9, 2024): https://www.saskatoon.ca/news-releases/fire-and-carbon-monoxide-safety-during-winter-season",
+          "Save on Energy, Air leaks: What you need to know (paper test): https://www.saveonenergy.ca/For-Your-Home/Advice-and-Tips/Air-Leaks"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/property-maintenance-saskatoon",
+        "label": "Request seasonal property maintenance in Saskatoon"
+      },
+      {
+        "href": "/deadbolt-and-door-lock-replacement-saskatoon",
+        "label": "Door lock and deadbolt replacement help"
+      },
+      {
+        "href": "/blog/winter-home-maintenance-checklist-saskatoon",
+        "label": "Saskatoon winter home maintenance checklist"
+      },
+      {
+        "href": "/blog/what-homeowners-should-ask-before-accepting-a-bid",
+        "label": "Questions to ask before accepting a repair quote"
+      }
+    ]
+  },
   "bathtub-shower-recaulking-quote-guide-saskatoon": {
     "title": "Bathtub and Shower Recaulking in Saskatoon: Cost and Repair Guide",
     "pageTitle": "Bathtub and Shower Recaulking in Saskatoon: Cost and Repair Guide | SaskHandy",

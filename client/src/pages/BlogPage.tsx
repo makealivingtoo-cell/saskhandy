@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 
 const posts = [
+  {"slug":"drafty-exterior-door-winter-repair-saskatoon","title":"Drafty Exterior Door in Saskatoon? What to Check Before Replacing It","excerpt":"Check where cold air enters, whether the weatherstripping or door sweep is worn, and when alignment, threshold or frame repairs may be needed."},
   {"slug":"bathtub-shower-recaulking-quote-guide-saskatoon","title":"Bathtub and Shower Recaulking in Saskatoon: Cost and Repair Guide","excerpt":"Learn when bathtub or shower caulking needs replacement, what drives local quote costs, what a proper repair includes and when to call a plumber."},
   {"slug":"tv-mounting-holiday-safety-checklist-saskatoon","title":"New TV or Furniture? A Safe Holiday Setup Guide for Saskatoon","excerpt":"Make your Christmas or Boxing Day purchases safer with this practical checklist for TV mounts, furniture anchoring, cables and local installation quotes."},
   {"slug":"saskatoon-after-snowstorm-home-clearing-checklist","title":"After a Saskatoon Snowstorm: What to Clear Beyond Your Driveway","excerpt":"After a major snowfall, prioritize public sidewalks, steps, secondary exits and safe access around your home. Know when to call the City or a qualified professional."},
