@@ -1597,7 +1597,7 @@ export default function JobDetails() {
                       Book with confidence
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      Review the quote and profile, agree on scope and availability, then choose your handyman and continue to payment through SaskHandy. {MARKETPLACE_BOOKING_COPY.paymentHold}
+                      Confirm the scope and availability before choosing your handyman. {MARKETPLACE_BOOKING_COPY.paymentHold}
                     </p>
                   </div>
                 </div>
@@ -1635,114 +1635,82 @@ export default function JobDetails() {
                 {pendingBids.map((bid) => (
                   <div
                     key={bid.id}
-                    className={`bg-white rounded-xl border p-5 ${
+                    className={`bg-white rounded-xl border p-4 sm:p-5 ${
                       selectedBidId === bid.id
                         ? "border-primary/40 shadow-sm"
                         : "border-border/60"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <div data-testid="marketplace-quote-card-content" className="space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                        <div className="flex flex-1 min-w-[9rem] items-start gap-3">
                           <HandymanAvatar
                             imageUrl={(bid as any).handymanProfileImageUrl}
                             name={bid.handymanName}
+                            size="md"
                           />
-
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-medium text-foreground text-sm">
-                                {bid.handymanName ?? "Handyman"}
-                              </p>
-
-                              {getBidGoldShieldVerified(bid) && (
-                                <span className="text-[11px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
-                                  <Shield className="w-3 h-3" />
-                                  Gold Shield
-                                </span>
-                              )}
-
-                              {getBidIdentityChecked(bid) &&
-                                !getBidGoldShieldVerified(bid) && (
-                                  <span className="text-[11px] bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
-                                    <Shield className="w-3 h-3" />
-                                    ID Name Matched
-                                  </span>
-                                )}
-
-                              {getBidInsuranceVerified(bid) && (
-                                <span className="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
-                                  <Shield className="w-3 h-3" />
-                                  Insurance Reviewed
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {bid.handymanRating ? (
+                            <p className="break-words font-semibold text-foreground">
+                              {bid.handymanName ?? "Handyman"}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-muted-foreground">
+                              {Number(bid.handymanRating) > 0 ? (
                                 <StarRatingDisplay
-                                  rating={parseFloat(bid.handymanRating)}
+                                  rating={Number(bid.handymanRating)}
                                   size="sm"
                                   showValue
                                 />
                               ) : (
-                                <span className="text-xs text-muted-foreground">
-                                  No rating yet
-                                </span>
+                                <span>{getBidReviewCount(bid) > 0 ? "Rating unavailable" : "No reviews yet"}</span>
                               )}
-
-                              <span className="text-xs text-muted-foreground">
-                                {getBidCompletedJobs(bid)} jobs completed
-                              </span>
+                              <span>{getBidCompletedJobs(bid)} jobs completed</span>
                             </div>
                           </div>
                         </div>
-
-                        <div className="ml-10">
-                          <HandymanTrustSummary bid={bid} compact />
-                        </div>
-
-                        {bid.message && (
-                          <p className="text-sm text-muted-foreground mt-2 ml-10 line-clamp-2">
-                            {bid.message}
+                        <div className="shrink-0 text-right">
+                          <p className="text-xl sm:text-2xl font-bold tabular-nums text-foreground">
+                            ${bid.bidAmount}
                           </p>
-                        )}
-
-                        {bid.availability && (
-                          <div className="flex items-center gap-1 mt-1.5 ml-10">
-                            <Clock className="w-3 h-3 text-muted-foreground" />
-                            <span className="text-xs text-muted-foreground">
-                              {bid.availability}
-                            </span>
-                          </div>
-                        )}
+                        </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <p className="text-xl font-bold text-foreground">
-                          ${bid.bidAmount}
-                        </p>
+                      <HandymanTrustSummary bid={bid} compact />
 
-                        <div className="flex flex-col gap-2 mt-2 items-end">
-                          <Button
-                            size="sm"
-                            onClick={() => setSelectedBidId(bid.id)}
-                            variant={
-                              selectedBidId === bid.id ? "outline" : "default"
-                            }
-                          >
-                            <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
-                            {selectedBidId === bid.id
-                              ? "Quote open"
-                              : MARKETPLACE_BOOKING_COPY.reviewCta}
-                          </Button>
-
-                          <Link href={`/profile/${bid.handymanId}`}>
-                            <span className="text-xs text-primary hover:underline cursor-pointer block">
-                              View Profile
-                            </span>
-                          </Link>
+                      {(bid.message || bid.availability) && (
+                        <div className="border-t border-border/60 pt-3 space-y-2">
+                          {bid.message && (
+                            <div className="space-y-1">
+                              <p className="text-xs font-semibold text-foreground">Quote details</p>
+                              <p data-testid="marketplace-quote-message" className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">
+                                {bid.message}
+                              </p>
+                            </div>
+                          )}
+                          {bid.availability && (
+                            <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                              <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span className="min-w-0 break-words">{bid.availability}</span>
+                            </div>
+                          )}
                         </div>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                        <Button
+                          className="w-full sm:w-auto min-h-11 whitespace-normal"
+                          onClick={() => setSelectedBidId(bid.id)}
+                          variant={
+                            selectedBidId === bid.id ? "outline" : "default"
+                          }
+                        >
+                          <MessageSquare className="w-4 h-4 mr-1.5 shrink-0" />
+                          {selectedBidId === bid.id
+                            ? "Quote open"
+                            : MARKETPLACE_BOOKING_COPY.reviewCta}
+                        </Button>
+                        <Button asChild variant="ghost" className="w-full sm:w-auto min-h-11">
+                          <Link href={`/profile/${bid.handymanId}`}>View profile</Link>
+                        </Button>
                       </div>
                     </div>
                   </div>
