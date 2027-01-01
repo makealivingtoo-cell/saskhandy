@@ -27,6 +27,82 @@ type BlogArticle = {
 };
 
 const articles: Record<string, BlogArticle> = {
+  "frozen-pipes-winter-prevention-saskatoon": {
+    "title": "Frozen Pipes in Saskatoon: How to Prevent Them and Who to Call",
+    "pageTitle": "Frozen Pipes in Saskatoon: How to Prevent Them and Who to Call | SaskHandy",
+    "metaDescription": "Learn how to prevent frozen water pipes in Saskatoon, recognize winter water outages, decide when to call the City or a plumber, and plan repairs.",
+    "badge": "Homeowner guide",
+    "intro": "To help prevent frozen water pipes in a Saskatoon home, keep rooms containing plumbing warm, insulate exposed pipes in cold areas and repair unwanted drafts. If a tap stops working during a cold spell, compare it with the other cold-water taps in your home. A problem confined to one tap may indicate an indoor freeze. If the entire house loses running water, or you cannot locate the problem inside, call the City of Saskatoon at 306-975-2476. If you notice a leaking or split pipe, contact a licensed plumber promptly rather than trying to thaw it yourself.",
+    "readTime": "4 min read",
+    "datePublished": "2027-01-01",
+    "sections": [
+      {
+        "heading": "Which pipes are most at risk in a Saskatchewan winter?",
+        "paragraphs": [
+          "Start with a walk through the heated parts of your house. Pay particular attention to plumbing in cabinets on outside walls, the plumbing near your basement water meter, and accessible pipes near unheated spaces or foundation walls. A room can feel comfortable while the space behind a cabinet is much colder.",
+          "Make a list of accessible areas where you feel a persistent cold draft or see damaged pipe insulation. Note which rooms have previously had trouble with water flow in cold weather. These details are useful when planning preventive repairs; you do not need to open walls or enter an unsafe crawl space to investigate."
+        ]
+      },
+      {
+        "heading": "How to reduce the risk of frozen pipes",
+        "paragraphs": [
+          "Maintain reliable heating throughout the home. SaskEnergy’s October 8, 2026 winter heating guidance recommends keeping supply vents unobstructed and replacing worn window and door seals. Avoid lowering your thermostat so far that vulnerable spaces become cold. Where safe for children and pets, open cabinet doors around plumbing to allow room air to circulate.",
+          "Have exposed cold-area water pipes assessed for suitable foam insulation if they are not already protected. Insulation alone cannot compensate for inadequate heat. Address cold air entering around nearby doors, windows or gaps in the building envelope, taking care not to obstruct required ventilation, combustion-air openings or drainage paths.",
+          "For pipes concealed in walls, recurring freezes, damaged shut-off valves or proposed changes to the plumbing, consult a licensed plumber. Saskatoon’s plumbing permit guide distinguishes certain minor repairs from alterations that require permits; ask your contractor to confirm what applies. Leave electrical pipe-heating installations to appropriately qualified professionals."
+        ]
+      },
+      {
+        "heading": "No water in winter: City or plumber?",
+        "paragraphs": [
+          "One affected tap: check whether the problem is isolated to a single fixture or part of the home. If you suspect an indoor frozen pipe, look only in safe, visible areas for frost or leaks, and call a licensed plumber if you are unsure.",
+          "Several or all taps affected: the issue could be within the home, in its supply connection or in the municipal system. Contact the City Customer Care Centre at the number above; it takes water outage reports around the clock. The City can investigate the connection and determine whether its portion is affected.",
+          "Any sign of a leak: arrange urgent plumbing help. Do not use an open flame to thaw a pipe, and do not attempt thawing with any electrical device if water is present. Stay out of a flooded area where electricity could be a hazard. If water has damaged your home, notify your insurer promptly and arrange appropriate drying and assessment before cosmetic repairs."
+        ]
+      },
+      {
+        "heading": "Leaving Saskatoon for a winter trip?",
+        "paragraphs": [
+          "Know where your main water shut-off is and have a plumber explain how it operates if you are unfamiliar with it. Before leaving, ask about safely shutting off the supply and draining vulnerable plumbing for your particular system. Arrange daily home checks, including confirmation that the heating is working.",
+          "The Insurance Bureau of Canada’s January 17, 2025 guidance notes that policies can impose conditions on heating and home checks during absences. Confirm your own insurer’s requirements before you leave rather than assuming that frozen-pipe damage will be covered."
+        ]
+      },
+      {
+        "heading": "Turn your prevention checklist into a repair request",
+        "paragraphs": [
+          "For a non-urgent job, describe the affected room, the accessible pipe locations, the condition of existing insulation and any nearby draft. Attach photos if you can take them safely. For example: “The basement is heated but there is a cold draft by the window near an exposed water pipe. Please assess the window seal and quote suitable draft-proofing.” Ask whether materials are included and whether the provider can identify work that needs a separate qualified trade.",
+          "Once an immediate water problem has been addressed, SaskHandy is a local marketplace where you can post routine maintenance jobs, review profiles, compare available quotes and pay through the platform. Consider requesting help with weatherstripping or other suitable preventive home repairs before the next cold spell. For an active leak or water outage, contact the plumber or City directly rather than waiting for marketplace quotes."
+        ]
+      },
+      {
+        "heading": "Sources (checked January 1, 2027)",
+        "paragraphs": [
+          "City of Saskatoon, Frozen Pipes: https://www.saskatoon.ca/services-residents/power-water-sewer/drinking-water/frozen-pipes",
+          "City of Saskatoon, Water Main Breaks & Repairs: https://www.saskatoon.ca/services-residents/power-water-sewer/drinking-water/water-main-breaks-repairs",
+          "City of Saskatoon, Homeowner Plumbing Permit: https://www.saskatoon.ca/services-residents/homebuilding-renovations-improvements/project-guides/homeowner-plumbing-permit",
+          "SaskEnergy, Five tips for keeping the heat in and your costs down (October 8, 2026): https://www.saskenergy.com/about-us/stories/five-tips-keeping-heat-and-your-costs-down",
+          "Insurance Bureau of Canada, Does my insurance cover damage caused by extreme cold? (January 17, 2025): https://www.ibc.ca/news-insights/in-focus/does-my-insurance-cover-damage-caused-by-extreme-cold"
+        ]
+      }
+    ],
+    "relatedLinks": [
+      {
+        "href": "/property-maintenance-saskatoon",
+        "label": "Request seasonal property maintenance in Saskatoon"
+      },
+      {
+        "href": "/blog/drafty-exterior-door-winter-repair-saskatoon",
+        "label": "How to assess a drafty exterior door"
+      },
+      {
+        "href": "/blog/winter-home-maintenance-checklist-saskatoon",
+        "label": "Saskatoon winter home maintenance checklist"
+      },
+      {
+        "href": "/ceiling-drywall-water-damage-repair-saskatoon",
+        "label": "Drywall repair after a water problem has been resolved"
+      }
+    ]
+  },
   "drafty-exterior-door-winter-repair-saskatoon": {
     "title": "Drafty Exterior Door in Saskatoon? What to Check Before Replacing It",
     "pageTitle": "Drafty Exterior Door in Saskatoon? What to Check Before Replacing It | SaskHandy",
