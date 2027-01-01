@@ -42,10 +42,25 @@ try{
    };
    bookingQuoteJobId=await insertJob("CI booking clarity - quote ready","open");
    bookingPaymentJobId=await insertJob("CI booking clarity - payment needed","awaiting_payment");
-   await conn.execute("INSERT INTO bids (jobId,handymanId,bidAmount,message,availability,status) VALUES (?,?,150,'CI scope','This week','pending')",[bookingQuoteJobId,pro.id]);
+   await conn.execute("INSERT INTO bids (jobId,handymanId,bidAmount,message,availability,status) VALUES (?,?,150,'CI quote: confirm the scope and expected materials before selecting a professional. A longer message should be readable on a narrow phone.','This week','pending')",[bookingQuoteJobId,pro.id]);
    const [accepted]=await conn.execute("INSERT INTO bids (jobId,handymanId,bidAmount,message,availability,status) VALUES (?,?,150,'CI scope','This week','accepted')",[bookingPaymentJobId,pro.id]);
    await conn.execute("UPDATE jobs SET selectedHandymanId=?, selectedBidId=? WHERE id=?",[pro.id,accepted.insertId,bookingPaymentJobId]);
  } finally { await conn.end(); }
+ // Read-only integrity checks on these two isolated fixtures: reviewing a
+ // quote or opening the payment-needed page must not alter their booking state.
+ const readBookingFixtureState=async()=>{
+   const dbConn=await createConnection(process.env.DATABASE_URL);
+   const ids=[bookingQuoteJobId,bookingPaymentJobId];
+   try {
+     const [jobs]=await dbConn.execute("SELECT id,status,selectedHandymanId,selectedBidId FROM jobs WHERE id IN (?,?) ORDER BY id",ids);
+     const [bids]=await dbConn.execute("SELECT id,jobId,handymanId,bidAmount,message,availability,status FROM bids WHERE jobId IN (?,?) ORDER BY id",ids);
+     const [payments]=await dbConn.execute("SELECT id,jobId,amount,platformFee,handymanPayout,status,stripePaymentIntentId FROM payments WHERE jobId IN (?,?) ORDER BY id",ids);
+     return {jobs,bids,payments};
+   } finally { await dbConn.end(); }
+ };
+ const bookingFixtureStateBefore=await readBookingFixtureState();
+ assert.equal(bookingFixtureStateBefore.jobs.length,2);
+ assert.equal(bookingFixtureStateBefore.bids.length,2);
  for (const [label,width,height] of [["mobile",390,844],["desktop",1440,900]]) {
    const context=await browser.newContext({viewport:{width,height}});
    try {
@@ -112,12 +127,26 @@ try{
     await page.screenshot({path:output+"/"+label+"-booking-payment-needed.png",fullPage:true});
     // Reviewing a quote must not charge a card or accept a quote.
     await page.goto(origin+"/jobs/"+bookingQuoteJobId,{waitUntil:"domcontentloaded"});
-    await page.getByRole("button",{name:"Review quote",exact:true}).first().click({timeout:15000});
+    const quoteCard=page.getByTestId("marketplace-quote-card-content").first();
+    await quoteCard.waitFor({state:"visible",timeout:15000});
+    const quoteMessage=quoteCard.getByTestId("marketplace-quote-message");
+    const reviewButton=quoteCard.getByRole("button",{name:"Review quote",exact:true});
+    await quoteMessage.waitFor({state:"visible"});
+    const cardBox=await quoteCard.boundingBox(), messageBox=await quoteMessage.boundingBox(), actionBox=await reviewButton.boundingBox();
+    assert(cardBox&&messageBox&&actionBox,"Quote card geometry unavailable");
+    assert(messageBox.width>=cardBox.width*.90,"Quote details are squeezed into a narrow column");
+    assert(actionBox.y>=messageBox.y+messageBox.height,"Review quote must appear below the quote details");
+    if(label==="mobile")assert(actionBox.width>=cardBox.width*.90,"Mobile quote action must be full width");
+    assert((await quoteCard.getByText(/^ID name matched$/i).count())<=1,"Duplicate identity badge");
+    assert((await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)))<=4,"Quote card overflow");
+    await page.screenshot({path:output+"/"+label+"-marketplace-quote-card.png",fullPage:true});
+    await reviewButton.click({timeout:15000});
     await page.getByRole("button",{name:"Choose Handyman & Continue to Payment",exact:true}).waitFor({state:"visible",timeout:15000});
     await page.getByText("Choosing accepts this quote and opens payment. You are not charged until you confirm payment.",{exact:true}).waitFor({state:"visible"});
     assert((await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)))<=4,"Booking quote drawer overflow");
     await page.screenshot({path:output+"/"+label+"-booking-quote-ready.png",fullPage:true});
-    console.log(label+" quote review and unpaid booking guidance: PASS");
+    assert.deepEqual(await readBookingFixtureState(),bookingFixtureStateBefore,"Viewing existing quotes or payment guidance changed a booking, bid, or payment");
+    console.log(label+" quote review, unpaid booking guidance, and unchanged quote records: PASS");
    }
    if(role==="professional"){
     await page.goto(origin+"/handyman/dashboard",{waitUntil:"domcontentloaded"});
