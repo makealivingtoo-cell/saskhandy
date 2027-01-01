@@ -46,6 +46,21 @@ try{
    const [accepted]=await conn.execute("INSERT INTO bids (jobId,handymanId,bidAmount,message,availability,status) VALUES (?,?,150,'CI scope','This week','accepted')",[bookingPaymentJobId,pro.id]);
    await conn.execute("UPDATE jobs SET selectedHandymanId=?, selectedBidId=? WHERE id=?",[pro.id,accepted.insertId,bookingPaymentJobId]);
  } finally { await conn.end(); }
+ // Read-only integrity checks on these two isolated fixtures: reviewing a
+ // quote or opening the payment-needed page must not alter their booking state.
+ const readBookingFixtureState=async()=>{
+   const dbConn=await createConnection(process.env.DATABASE_URL);
+   const ids=[bookingQuoteJobId,bookingPaymentJobId];
+   try {
+     const [jobs]=await dbConn.execute("SELECT id,status,selectedHandymanId,selectedBidId FROM jobs WHERE id IN (?,?) ORDER BY id",ids);
+     const [bids]=await dbConn.execute("SELECT id,jobId,handymanId,bidAmount,message,availability,status FROM bids WHERE jobId IN (?,?) ORDER BY id",ids);
+     const [payments]=await dbConn.execute("SELECT id,jobId,amount,platformFee,handymanPayout,status,stripePaymentIntentId FROM payments WHERE jobId IN (?,?) ORDER BY id",ids);
+     return {jobs,bids,payments};
+   } finally { await dbConn.end(); }
+ };
+ const bookingFixtureStateBefore=await readBookingFixtureState();
+ assert.equal(bookingFixtureStateBefore.jobs.length,2);
+ assert.equal(bookingFixtureStateBefore.bids.length,2);
  for (const [label,width,height] of [["mobile",390,844],["desktop",1440,900]]) {
    const context=await browser.newContext({viewport:{width,height}});
    try {
@@ -130,7 +145,8 @@ try{
     await page.getByText("Choosing accepts this quote and opens payment. You are not charged until you confirm payment.",{exact:true}).waitFor({state:"visible"});
     assert((await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)))<=4,"Booking quote drawer overflow");
     await page.screenshot({path:output+"/"+label+"-booking-quote-ready.png",fullPage:true});
-    console.log(label+" quote review and unpaid booking guidance: PASS");
+    assert.deepEqual(await readBookingFixtureState(),bookingFixtureStateBefore,"Viewing existing quotes or payment guidance changed a booking, bid, or payment");
+    console.log(label+" quote review, unpaid booking guidance, and unchanged quote records: PASS");
    }
    if(role==="professional"){
     await page.goto(origin+"/handyman/dashboard",{waitUntil:"domcontentloaded"});
